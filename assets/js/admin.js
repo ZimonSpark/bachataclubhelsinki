@@ -550,21 +550,22 @@
       const info = el("div", "night-info", `Club night #${night.n}`);
       if (night.note) info.append(el("small", null, night.note));
       head.append(info);
+      // Once a workshop is scheduled, the other candidates are hidden (remove it with
+      // ✕ to see them again).
+      const booked = artists.some((a) => a.scheduledDate === date);
       const tally = el("div", "tally");
-      tally.append(
+      if (!booked) tally.append(
         el("span", "t-fav", `${favs.length} fav`),
         el("span", "t-pos", `${poss.length} possible`),
+      );
+      tally.append(
         el("span", "t-bday", `${bdays.length} birthday${bdays.length === 1 ? "" : "s"}`),
         el("span", "t-vol", (() => { const k = shifts.filter((s) => s.date === date).length; return `${k} shift${k === 1 ? "" : "s"} booked`; })()),
       );
       head.append(tally);
-      if (artists.some((a) => a.scheduledDate === date)) card.classList.add("has-workshop");
-      card.append(
-        head,
-        workshopRow(date),
-        artistRow("Favourite", "favourite", favs, date),
-        artistRow("Possible", "possible", poss, date),
-      );
+      if (booked) card.classList.add("has-workshop");
+      card.append(head, workshopRow(date));
+      if (!booked) card.append(artistRow("Favourite", "favourite", favs, date), artistRow("Possible", "possible", poss, date));
       card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
       card.append(shiftRow(date, shifts.filter((s) => s.date === date).sort(shiftOrder), fullName));
       grid.append(card);
