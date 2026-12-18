@@ -605,6 +605,21 @@
     await Promise.all(writes);
   }
 
+  // ---------- perks (admin-perks.html): the volunteers' Perks chart, full names ----------
+  function renderAdminPerks(volunteers, shifts) {
+    const team = Object.fromEntries(volunteers.filter((v) => v.status === "approved").map((v) => [v._ref.id, v.name]));
+    const list = BCH.perkPeople(team, shifts);
+    BCH.renderPerks($("perk-board"), list, null);
+    const summary = $("perk-summary");
+    summary.replaceChildren();
+    BCH.perks.forEach((k) => {
+      const who = list.filter((p) => p.done >= k.hours).map((p) => p.name);
+      const line = el("p", "perk-earned");
+      line.append(el("strong", null, `${k.label} (${k.hours} h): `), who.length ? who.join(", ") : el("span", "none", "nobody yet"));
+      summary.append(line);
+    });
+  }
+
   async function load() {
     const { db, fs } = await firebase();
     status.textContent = "Loading applications…";
@@ -625,6 +640,7 @@
     }
     if ($("calendar")) renderCalendar(artists, birthdays, volunteers, shifts);
     if ($("shift-setup")) renderShiftSetup(shifts, shiftConfig, volunteers);
+    if ($("perk-board")) renderAdminPerks(volunteers, shifts);
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;

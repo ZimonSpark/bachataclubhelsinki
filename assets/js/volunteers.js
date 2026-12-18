@@ -239,45 +239,9 @@
     function renderPerks() {
       const box = $("perk-board");
       if (!box) return;
-      const now = Date.now();
-      const people = {};
-      for (const [uid, name] of Object.entries(team)) people[uid] = { uid, name, done: 0, booked: 0 };
-      for (const s of Object.values(shifts)) {
-        if (!people[s.uid] && s.uid !== user.uid) continue; // only the current team
-        const p = (people[s.uid] ||= { uid: s.uid, name: s.name, done: 0, booked: 0 });
-        if (BCH.shiftEnd(s.date, s.start) <= now) p.done++; else p.booked++;
-      }
-      if (people[user.uid]) people[user.uid].name = BCH.teamName(data.name);
-      else people[user.uid] = { uid: user.uid, name: BCH.teamName(data.name), done: 0, booked: 0 };
-      const list = Object.values(people).sort((a, b) => b.done - a.done || b.booked - a.booked || a.name.localeCompare(b.name));
-      const top = BCH.perks[BCH.perks.length - 1].hours;
-      const scale = Math.max(top + 2, ...list.map((p) => p.done + p.booked));
-      const pct = (h) => `${(Math.min(h, scale) / scale) * 100}%`;
-
-      box.replaceChildren();
-      const head = document.createElement("div");
-      head.className = "perk-row perk-head";
-      head.innerHTML = `<span class="perk-name"></span><div class="perk-track">${BCH.perks
-        .map((k) => `<span class="perk-mark" style="left:${pct(k.hours)}"><b>${k.hours} h</b>${escapeHtml(k.label)}</span>`)
-        .join("")}</div>`;
-      box.append(head);
-      list.forEach((p) => {
-        const row = document.createElement("div");
-        row.className = "perk-row" + (p.uid === user.uid ? " me" : "");
-        const got = BCH.perks.filter((k) => p.done >= k.hours).length;
-        row.title = `${p.name}: ${p.done} h done` + (p.booked ? `, ${p.booked} h booked` : "");
-        row.innerHTML =
-          `<span class="perk-name">${escapeHtml(p.name)}${p.uid === user.uid ? " <small>(you)</small>" : ""}</span>` +
-          `<div class="perk-track">` +
-          BCH.perks.map((k) => `<span class="perk-line${p.done >= k.hours ? " reached" : ""}" style="left:${pct(k.hours)}"></span>`).join("") +
-          `<span class="perk-bar planned" style="width:${pct(p.done + p.booked)}"></span>` +
-          `<span class="perk-bar done" style="width:${pct(p.done)}"></span>` +
-          `<span class="perk-hours">${p.done} h</span>` +
-          `</div>`;
-        row.dataset.perks = got;
-        box.append(row);
-      });
-      const me = people[user.uid];
+      const list = BCH.perkPeople({ ...team, [user.uid]: BCH.teamName(data.name) }, Object.values(shifts));
+      BCH.renderPerks(box, list, user.uid);
+      const me = list.find((p) => p.uid === user.uid);
       const next = BCH.perks.find((k) => me.done < k.hours);
       const got = BCH.perks.filter((k) => me.done >= k.hours).map((k) => k.label);
       $("perk-status").textContent =

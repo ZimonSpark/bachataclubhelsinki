@@ -69,6 +69,55 @@ BCH.teamName = (full) => {
   const p = String(full).trim().split(/\s+/);
   return (p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0]).slice(0, 60);
 };
+// Perk chart (volunteer area Perks tab and admin Perks tab). `team` maps uid -> name;
+// only those people are listed. Each past shift = 1 hour done, later ones = booked.
+BCH.perkPeople = (team, shifts, now = Date.now()) => {
+  const people = {};
+  for (const [uid, name] of Object.entries(team)) people[uid] = { uid, name, done: 0, booked: 0 };
+  for (const s of shifts) {
+    const p = people[s.uid];
+    if (!p) continue;
+    if (BCH.shiftEnd(s.date, s.start) <= now) p.done++; else p.booked++;
+  }
+  return Object.values(people).sort((a, b) => b.done - a.done || b.booked - a.booked || a.name.localeCompare(b.name));
+};
+BCH.renderPerks = (box, list, meUid) => {
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const top = BCH.perks[BCH.perks.length - 1].hours;
+  const scale = Math.max(top + 2, ...list.map((p) => p.done + p.booked));
+  const pct = (h) => `${(Math.min(h, scale) / scale) * 100}%`;
+  box.replaceChildren();
+  const head = document.createElement("div");
+  head.className = "perk-row perk-head";
+  head.innerHTML = `<span class="perk-name"></span><div class="perk-track">${BCH.perks
+    .map((k) => `<span class="perk-mark" style="left:${pct(k.hours)}"><b>${k.hours} h</b>${esc(k.label)}</span>`)
+    .join("")}</div>`;
+  box.append(head);
+  if (!list.length) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "No volunteers on the team yet.";
+    box.append(p);
+  }
+  list.forEach((p) => {
+    const row = document.createElement("div");
+    row.className = "perk-row" + (p.uid === meUid ? " me" : "");
+    const got = BCH.perks.filter((k) => p.done >= k.hours);
+    row.title = `${p.name}: ${p.done} h done` + (p.booked ? `, ${p.booked} h booked` : "") +
+      (got.length ? ` · earned: ${got.map((k) => k.label).join(", ")}` : "");
+    row.dataset.perks = got.length;
+    row.innerHTML =
+      `<span class="perk-name">${esc(p.name)}${p.uid === meUid ? " <small>(you)</small>" : ""}</span>` +
+      `<div class="perk-track">` +
+      BCH.perks.map((k) => `<span class="perk-line${p.done >= k.hours ? " reached" : ""}" style="left:${pct(k.hours)}"></span>`).join("") +
+      `<span class="perk-bar planned" style="width:${pct(p.done + p.booked)}"></span>` +
+      `<span class="perk-bar done" style="width:${pct(p.done)}"></span>` +
+      `<span class="perk-hours">${p.done} h</span>` +
+      `</div>`;
+    box.append(row);
+  });
+};
+
 // When a shift is over (Helsinki time; hours after midnight belong to the next day).
 BCH.shiftEnd = (date, start) => {
   const h = +start.slice(0, 2);

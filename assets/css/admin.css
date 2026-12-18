@@ -313,3 +313,8 @@
   border-radius: 8px; padding: 0.3rem 0.55rem; line-height: 1.3;
 }
 .shift-list .name.volunteer .when { white-space: nowrap; flex: none; font-size: 0.8rem; }
+
+/* ---------- Perks (admin-perks.html) ---------- */
+.perk-summary-card { margin-top: 1.2rem; }
+.perk-earned { margin: 0.35rem 0; }
+.perk-earned .none { color: var(--muted); font-style: italic; }
