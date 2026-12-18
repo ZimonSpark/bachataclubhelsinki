@@ -31,21 +31,21 @@ async function push({ title, message, tags, collection }) {
 
 const FORMS = {
   clubBirthdayDances: (d) => ({
-    title: "🎂 New birthday dance request",
+    title: "New birthday dance request",
     message: [
       `${d.birthdayName}${d.forSomeoneElse ? ` (booked by ${d.applicantName})` : ""}`,
-      `📅 ${day(d.date)}`,
-      `🎵 ${d.song}`,
-      `📱 ${d.birthdayWhatsapp}${d.forSomeoneElse ? ` · booker ${d.applicantWhatsapp}` : ""}`,
+      `Club night: ${day(d.date)}`,
+      `Song: ${d.song}`,
+      `WhatsApp: ${d.birthdayWhatsapp}${d.forSomeoneElse ? ` · booker ${d.applicantWhatsapp}` : ""}`,
     ].join("\n"),
   }),
   clubArtistApplications: (d) => ({
-    title: "💃 New artist workshop application",
+    title: "New artist workshop application",
     message: [
       `${d.name} · ${d.social}`,
-      `★ Favourite: ${day(d.favourite)}`,
-      `✓ Possible: ${d.possible.length ? d.possible.map(day).join(", ") : "none"}`,
-      `📱 ${d.whatsapp}`,
+      `Favourite: ${day(d.favourite)}`,
+      `Possible: ${d.possible.length ? d.possible.map(day).join(", ") : "none"}`,
+      `WhatsApp: ${d.whatsapp}`,
       d.description ? `“${d.description}”` : "",
     ].filter(Boolean).join("\n"),
   }),
@@ -53,7 +53,7 @@ const FORMS = {
 
 if (TEST_PUSH === "true") {
   await push({
-    title: "🔔 Bachata Club notifications are on",
+    title: "Bachata Club notifications are on",
     message: "This is a test. New birthday dance requests and artist applications will arrive here.",
     collection: "clubBirthdayDances",
   });

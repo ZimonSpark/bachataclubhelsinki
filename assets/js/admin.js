@@ -98,7 +98,7 @@
     if (!docs.length) return list.append(el("p", "empty", "No birthday dance requests yet."));
 
     docs.forEach((b) => {
-      list.append(appCard(b.birthdayName, `🎂 ${BCH.formatDate(b.date)}`, `sent ${stamp(b.createdAt)}`, [
+      list.append(appCard(b.birthdayName, BCH.formatDate(b.date), `sent ${stamp(b.createdAt)}`, [
         ["Birthday person", b.birthdayName],
         ["Their WhatsApp", whatsapp(b.birthdayWhatsapp)],
         ["Club night", longDate(b.date)],

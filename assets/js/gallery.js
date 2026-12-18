@@ -108,7 +108,7 @@
       const b = document.createElement("button");
       b.className = "media-item";
       b.setAttribute("aria-label", `${isVideo(f) ? "Video" : "Photo"} ${i + 1} of ${items.length}`);
-      b.innerHTML = `<img loading="lazy" alt="">` + (isVideo(f) ? `<span class="play">▶</span>` : "");
+      b.innerHTML = `<img loading="lazy" alt="">` + (isVideo(f) ? `<span class="play">\u25B6\uFE0E</span>` : "");
       b.querySelector("img").src = thumb(f.id, 400);
       b.addEventListener("click", () => openViewer(i));
       grid.append(b);

@@ -39,29 +39,108 @@
   tick();
   timer = setInterval(tick, 1000);
 
-  // ---------------- Availability rows ----------------
-  nights.forEach((night) => {
-    const row = document.createElement("div");
-    row.className = "avail-row";
-    row.dataset.date = night.date;
-    const nameAttr = "av-" + night.date;
-    row.innerHTML =
-      `<div class="date-label">${BCH.formatDate(night.date, { weekday: "short", day: "numeric", month: "short" })}` +
-      `<small>Club night #${night.n}${night.note ? " · " + night.note : ""}</small></div>` +
-      `<div class="seg" role="radiogroup" aria-label="Availability on ${BCH.formatDate(night.date, { weekday: "long", day: "numeric", month: "long" })}">` +
-      CHOICES.map((c) => {
-        const id = `${nameAttr}-${c.value}`;
-        return `<input type="radio" id="${id}" name="${nameAttr}" value="${c.value}"><label for="${id}">${c.label}</label>`;
-      }).join("") +
-      `</div>`;
-    avail.append(row);
+  // ---------------- Availability calendar ----------------
+  // One month grid per month of the season. Party nights are tappable;
+  // Fridays without a party are greyed out. Tapping a night opens the
+  // Favourite / Possible / Not possible picker underneath.
+  const choices = {}; // date -> "favourite" | "possible" | "not_possible"
+  const nightByDate = Object.fromEntries(nights.map((n) => [n.date, n]));
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const LABEL = Object.fromEntries(CHOICES.map((c) => [c.value, c.label]));
+  let current = null;
+
+  const months = [...new Set(nights.map((n) => n.date.slice(0, 7)))];
+  const cal = document.createElement("div");
+  cal.className = "cal";
+  months.forEach((ym) => {
+    const [y, m] = ym.split("-").map(Number);
+    const first = new Date(y, m - 1, 1);
+    const box = document.createElement("div");
+    box.className = "cal-month";
+    box.innerHTML =
+      `<div class="cal-title">${first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</div>` +
+      `<div class="cal-grid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        .map((d) => `<span class="cal-dow${d === "Fri" ? " fri" : ""}">${d}</span>`).join("")}</div>`;
+    const grid = box.querySelector(".cal-grid");
+    for (let i = 0; i < (first.getDay() + 6) % 7; i++) grid.append(document.createElement("span"));
+    for (let d = new Date(first); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) {
+      const date = iso(d);
+      const night = nightByDate[date];
+      if (night) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cal-day party";
+        b.dataset.date = date;
+        b.innerHTML = `<span class="num">${d.getDate()}</span><span class="mark"></span>`;
+        b.setAttribute("aria-label", `${BCH.formatDate(date, { weekday: "long", day: "numeric", month: "long" })}, club night ${night.n}`);
+        grid.append(b);
+      } else {
+        const s = document.createElement("span");
+        const isFri = d.getDay() === 5;
+        s.className = "cal-day" + (isFri ? " no-party" : "");
+        s.innerHTML = `<span class="num">${d.getDate()}</span>`;
+        if (isFri) s.title = "No club night";
+        grid.append(s);
+      }
+    }
+    cal.append(box);
   });
 
-  const answers = () =>
-    nights.map((n) => ({
-      date: n.date,
-      choice: form.querySelector(`input[name="av-${n.date}"]:checked`)?.value || null,
-    }));
+  const picker = document.createElement("div");
+  picker.className = "cal-picker";
+  picker.innerHTML =
+    `<div class="date-label" id="pick-label"></div>` +
+    `<div class="seg" role="radiogroup" aria-labelledby="pick-label">` +
+    CHOICES.map((c) => `<input type="radio" id="pick-${c.value}" name="pick" value="${c.value}"><label for="pick-${c.value}">${c.label}</label>`).join("") +
+    `</div>`;
+
+  const legend = document.createElement("div");
+  legend.className = "cal-legend";
+  legend.innerHTML =
+    `<span><i class="sw favourite"></i>Favourite</span><span><i class="sw possible"></i>Possible</span>` +
+    `<span><i class="sw not_possible"></i>Not possible</span><span><i class="sw open"></i>Not answered</span>` +
+    `<span><i class="sw no-party"></i>No club night</span>`;
+
+  avail.append(cal, picker, legend);
+
+  function paint() {
+    cal.querySelectorAll(".cal-day.party").forEach((b) => {
+      const c = choices[b.dataset.date];
+      b.classList.remove("favourite", "possible", "not_possible");
+      if (c) b.classList.add(c);
+      b.classList.toggle("selected", b.dataset.date === current);
+      b.querySelector(".mark").textContent = c ? LABEL[c].replace("★ ", "") : "";
+    });
+  }
+
+  function select(date) {
+    current = date;
+    const n = nightByDate[date];
+    picker.querySelector("#pick-label").innerHTML =
+      `${BCH.formatDate(date, { weekday: "long", day: "numeric", month: "long" })}` +
+      `<small>Club night #${n.n}${n.note ? " · " + n.note : ""}</small>`;
+    picker.querySelectorAll("input").forEach((i) => (i.checked = choices[date] === i.value));
+    paint();
+  }
+
+  cal.addEventListener("click", (e) => {
+    const b = e.target.closest(".cal-day.party");
+    if (b) select(b.dataset.date);
+  });
+
+  picker.addEventListener("change", (e) => {
+    const value = e.target.value;
+    // Only one favourite: picking a new one clears the old one.
+    if (value === "favourite") Object.keys(choices).forEach((d) => { if (choices[d] === "favourite") delete choices[d]; });
+    choices[current] = value;
+    updateProgress();
+    if (field("dates").classList.contains("invalid")) validateDates();
+    // Move on to the next unanswered night, if any.
+    const next = nights.find((n) => !choices[n.date] && n.date > current) || nights.find((n) => !choices[n.date]);
+    setTimeout(() => select(next ? next.date : current), next ? 250 : 0);
+  });
+
+  const answers = () => nights.map((n) => ({ date: n.date, choice: choices[n.date] || null }));
 
   function updateProgress() {
     const a = answers();
@@ -69,25 +148,9 @@
     const fav = a.some((x) => x.choice === "favourite");
     progress.innerHTML =
       `<strong>${done} / ${a.length}</strong> dates answered · ` +
-      (fav ? "★ favourite chosen" : "no favourite chosen yet");
+      (fav ? "favourite chosen" : "no favourite chosen yet");
   }
-
-  avail.addEventListener("change", (e) => {
-    const input = e.target;
-    // Only one favourite: picking a new one clears the old one,
-    // so that date needs a new answer.
-    if (input.value === "favourite") {
-      avail.querySelectorAll('input[value="favourite"]:checked').forEach((other) => {
-        if (other !== input) {
-          other.checked = false;
-          if (field("dates").classList.contains("invalid")) other.closest(".avail-row").classList.add("missing");
-        }
-      });
-    }
-    input.closest(".avail-row").classList.remove("missing");
-    updateProgress();
-    if (field("dates").classList.contains("invalid")) validateDates();
-  });
+  select(nights[0].date);
   updateProgress();
 
   form.addEventListener("input", (e) => {
@@ -103,12 +166,12 @@
     const a = answers();
     const missing = a.filter((x) => !x.choice);
     const favs = a.filter((x) => x.choice === "favourite").length;
-    avail.querySelectorAll(".avail-row").forEach((row) => {
-      row.classList.toggle("missing", !a.find((x) => x.date === row.dataset.date).choice);
+    cal.querySelectorAll(".cal-day.party").forEach((b) => {
+      b.classList.toggle("missing", !choices[b.dataset.date]);
     });
     let msg = "";
     if (missing.length) msg = `Please answer all dates. ${missing.length} still empty.`;
-    else if (favs !== 1) msg = "Please choose one ★ Favourite date.";
+    else if (favs !== 1) msg = "Please choose one Favourite date.";
     datesError.textContent = msg;
     return BCH.setInvalid(field("dates"), Boolean(msg));
   }

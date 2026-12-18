@@ -71,6 +71,8 @@ Rules:
 - Headlines: system sans, heavy (800), tight line-height, near-white.
   Small labels: uppercase, letter-spaced, neon red.
 - Body: system sans, 1.05–1.15rem, generous line-height, `--text` / `--muted`.
+- **No emojis** anywhere (buttons, headings, messages, notifications) unless Simon asks for one.
+  Plain typographic symbols (★, ✕, ‹ ›) are fine; force text presentation (U+FE0E) where phones might show an emoji.
 
 ## 7. Photos
 - Real club photos (dark, red-lit) beat any illustration. Darken them and let red
