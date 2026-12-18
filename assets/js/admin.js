@@ -176,12 +176,12 @@
   }
 
   // One line per chosen date, with its hours: "Fri, 15 Jan 2027 · all night (17:00–02:00)"
-  function helpDates(v) {
-    const dates = v.availability || [];
+  const hoursText = (h) => (!h || h.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(h));
+  function helpDates(v, dates = v.availability || [], hoursMap = v.availabilityHours) {
     if (!dates.length) return "none";
     const box = el("div", "help-dates");
     dates.forEach((d) => {
-      const h = v.availabilityHours?.[d];
+      const h = hoursMap?.[d];
       const hours = !h || h.length === BCH.hourSlots.length ? "all night (17:00–02:00)" : BCH.formatHours(h);
       const line = el("div", null, longDate(d) + " · ");
       line.append(el("span", "hours", hours));
@@ -202,14 +202,13 @@
     [...pending, ...docs.filter((v) => v.status === "approved")].forEach((v) => {
       const approved = v.status === "approved";
       const extra = approved ? el("span", "pill approved", "On the team") : approveButton(v);
-      const nights = (list) => (list || []).map(longDate).join(" · ") || "none";
       list.append(appCard(v.name, "", `sent ${stamp(v.createdAt)}`, [
         ["Status", approved ? `On the team (approved ${stamp(v.approvedAt)})` : "Waiting for approval"],
         ["WhatsApp", whatsapp(v.whatsapp)],
         ["Google account", v.email],
         ["Why / experience", v.why],
         ["Could help", helpDates(v)],
-        ["Signed up for shifts", approved ? nights(v.shifts) : ""],
+        ["Signed up for shifts", approved ? helpDates(v, v.shifts || [], v.shiftHours) : ""],
         ["Sent", stamp(v.createdAt)],
       ], v._ref, extra));
     });
@@ -343,7 +342,12 @@
       );
       card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
       const team = volunteers.filter((v) => v.status === "approved" && v.shifts?.includes(date));
-      card.append(nameRow("Volunteers", "volunteer", team, (v) => v.name, (v) => v.whatsapp));
+      card.append(nameRow("Volunteers", "volunteer", team,
+        (v) => {
+          const h = v.shiftHours?.[date];
+          return !h || h.length === BCH.hourSlots.length ? v.name : `${v.name} · ${BCH.formatHours(h)}`;
+        },
+        (v) => `${v.whatsapp} · ${hoursText(v.shiftHours?.[date])}`));
       grid.append(card);
     }
   }

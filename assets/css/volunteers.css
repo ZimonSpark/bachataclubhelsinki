@@ -144,3 +144,8 @@
 .job-list h3 { font-size: 1rem; margin: 0 0 0.25rem; }
 .job-list p { color: var(--muted); font-size: 0.95rem; line-height: 1.5; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .jobs > summary::before { transition: none; } }
+
+/* ---------- Shared date picker: extras ---------- */
+.vol-date .fri-info small.extra { color: var(--accent-2); }
+.vol-date.locked { opacity: 0.5; }
+.vol-date.locked .vol-date-head { cursor: not-allowed; }

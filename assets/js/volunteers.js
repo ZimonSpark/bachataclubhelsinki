@@ -47,6 +47,113 @@
   );
 
   // ---------- application form ----------
+  // ---------- shared date picker ----------
+  // Every Friday of the season grouped by month, like a calendar. Club nights get a
+  // switch; switched on = the whole night, and tapping hours (17:00–02:00) narrows it
+  // down (selected hours turn green). Fridays without a club night are greyed out.
+  //   opts.prefix   id prefix (two pickers never share a page, but keep ids unique)
+  //   opts.label    aria label start, e.g. "I could help on"
+  //   opts.note     (date) => extra line under the club night, or ""
+  //   opts.locked   (date) => true to disable the switch (e.g. past nights)
+  //   opts.onChange () => called after any change by the user
+  // Returns { read(): { dates, hours }, set(dates, hours) }.
+  function datePicker(box, opts = {}) {
+    const nights = BCH.clubNights;
+    const byDate = Object.fromEntries(nights.map((n) => [n.date, n]));
+    const pad = (x) => String(x).padStart(2, "0");
+    const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const first = BCH.parseDate(nights[0].date);
+    const last = BCH.parseDate(nights[nights.length - 1].date);
+    const start = new Date(first.getFullYear(), first.getMonth(), 1);
+    const end = new Date(last.getFullYear(), last.getMonth() + 1, 0);
+    while (start.getDay() !== 5) start.setDate(start.getDate() + 1);
+    const prefix = opts.prefix || "dp";
+
+    box.replaceChildren();
+    let month;
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
+      if (!month || d.getDate() <= 7) {
+        month = document.createElement("div");
+        month.className = "cal-month";
+        month.innerHTML = `<div class="cal-title">${d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</div>`;
+        box.append(month);
+      }
+      const date = iso(d);
+      const n = byDate[date];
+      const dayBox = `<span class="fri-date"><span class="dnum">${d.getDate()}</span><span class="dname">Fri</span></span>`;
+      if (!n) {
+        const row = document.createElement("div");
+        row.className = "fri-row no-party";
+        row.innerHTML = dayBox + `<div class="fri-info">No club night</div>`;
+        month.append(row);
+        continue;
+      }
+      const note = opts.note ? opts.note(date) : "";
+      const locked = opts.locked ? opts.locked(date) : false;
+      const row = document.createElement("div");
+      row.className = "vol-date" + (locked ? " locked" : "");
+      row.dataset.date = date;
+      row.innerHTML =
+        `<label class="vol-date-head">` + dayBox +
+        `<span class="fri-info">Club night #${n.n}${n.note ? `<small>${n.note}</small>` : ""}` +
+        `${note ? `<small class="extra">${note}</small>` : ""}</span>` +
+        `<span class="vol-date-hours" aria-live="polite"></span>` +
+        `<input type="checkbox" class="day-toggle" value="${date}"${locked ? " disabled" : ""} ` +
+        `aria-label="${opts.label || "Select"} ${nightLabel(n)}">` +
+        `<span class="knob" aria-hidden="true"></span></label>` +
+        `<div class="slots" role="group" aria-label="Hours on ${nightLabel(n)}" hidden>` +
+        BCH.hourSlots.map((h) => {
+          const id = `${prefix}-${date}-${h.slice(0, 2)}`;
+          return `<input type="checkbox" id="${id}" value="${h}"${locked ? " disabled" : ""}><label for="${id}">${h}–${BCH.slotEnd(h)}</label>`;
+        }).join("") +
+        `</div>`;
+      month.append(row);
+    }
+
+    const refresh = (row) => {
+      const on = row.querySelector(".day-toggle").checked;
+      const picked = [...row.querySelectorAll(".slots input:checked")].map((i) => i.value);
+      row.classList.toggle("on", on);
+      row.querySelector(".slots").hidden = !on;
+      row.querySelector(".vol-date-hours").textContent =
+        !on ? "" : !picked.length || picked.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(picked);
+    };
+
+    box.addEventListener("change", (e) => {
+      const row = e.target.closest(".vol-date");
+      if (!row) return;
+      // Switching a night on or off starts with no hours picked (= the whole night).
+      if (e.target.classList.contains("day-toggle")) row.querySelectorAll(".slots input").forEach((s) => (s.checked = false));
+      refresh(row);
+      opts.onChange && opts.onChange();
+    });
+
+    return {
+      read() {
+        const dates = [...box.querySelectorAll(".day-toggle:checked")].map((i) => i.value);
+        const hours = Object.fromEntries(
+          dates.map((d) => {
+            const picked = [...box.querySelectorAll(`.vol-date[data-date="${d}"] .slots input:checked`)].map((i) => i.value);
+            return [d, picked.length ? picked : [...BCH.hourSlots]]; // nothing picked = the whole night
+          })
+        );
+        return { dates, hours };
+      },
+      set(dates = [], hours = {}) {
+        box.querySelectorAll(".vol-date").forEach((row) => {
+          const d = row.dataset.date;
+          const on = dates.includes(d);
+          const h = hours[d];
+          const whole = !h || h.length === BCH.hourSlots.length;
+          row.querySelector(".day-toggle").checked = on;
+          row.querySelectorAll(".slots input").forEach((s) => (s.checked = on && !whole && h.includes(s.value)));
+          refresh(row);
+        });
+      },
+    };
+  }
+
+  let picker;
   function setupApplyForm(user, ref) {
     const form = $("vol-form");
     const grid = $("date-list");
@@ -56,73 +163,7 @@
     const val = (n) => (form.elements[n].value || "").trim();
 
     if (!grid.childElementCount) {
-      // One row per club night: a switch for the date, and when it's on, the
-      // hourly slots 17:00–02:00, all ticked by default.
-      // Every Friday of the season grouped by month, like a calendar. Club nights
-      // get a switch and, when on, the hourly slots 17:00–02:00 (all ticked);
-      // Fridays without a club night are greyed out.
-      const nights = BCH.clubNights;
-      const byDate = Object.fromEntries(nights.map((n) => [n.date, n]));
-      const pad = (x) => String(x).padStart(2, "0");
-      const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      const first = BCH.parseDate(nights[0].date);
-      const last = BCH.parseDate(nights[nights.length - 1].date);
-      const start = new Date(first.getFullYear(), first.getMonth(), 1);
-      const end = new Date(last.getFullYear(), last.getMonth() + 1, 0);
-      while (start.getDay() !== 5) start.setDate(start.getDate() + 1);
-
-      let month;
-      for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
-        if (!month || d.getDate() <= 7) {
-          month = document.createElement("div");
-          month.className = "cal-month";
-          month.innerHTML = `<div class="cal-title">${d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</div>`;
-          grid.append(month);
-        }
-        const date = iso(d);
-        const n = byDate[date];
-        const dayBox = `<span class="fri-date"><span class="dnum">${d.getDate()}</span><span class="dname">Fri</span></span>`;
-        if (!n) {
-          const row = document.createElement("div");
-          row.className = "fri-row no-party";
-          row.innerHTML = dayBox + `<div class="fri-info">No club night</div>`;
-          month.append(row);
-          continue;
-        }
-        const row = document.createElement("div");
-        row.className = "vol-date";
-        row.dataset.date = n.date;
-        row.innerHTML =
-          `<label class="vol-date-head">` + dayBox +
-          `<span class="fri-info">Club night #${n.n}${n.note ? `<small>${n.note}</small>` : ""}</span>` +
-          `<span class="vol-date-hours" aria-live="polite"></span>` +
-          `<input type="checkbox" class="day-toggle" value="${n.date}" aria-label="I could help on ${nightLabel(n)}">` +
-          `<span class="knob" aria-hidden="true"></span></label>` +
-          `<div class="slots" role="group" aria-label="Hours on ${nightLabel(n)}" hidden>` +
-          BCH.hourSlots.map((h) => {
-            const id = `slot-${n.date}-${h.slice(0, 2)}`;
-            return `<input type="checkbox" id="${id}" value="${h}"><label for="${id}">${h}–${BCH.slotEnd(h)}</label>`;
-          }).join("") +
-          `</div>`;
-        month.append(row);
-      }
-      const summarise = (row) => {
-        const on = [...row.querySelectorAll(".slots input:checked")].map((i) => i.value);
-        row.querySelector(".vol-date-hours").textContent =
-          !row.querySelector(".day-toggle").checked ? "" : !on.length || on.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(on);
-      };
-      grid.addEventListener("change", (e) => {
-        const row = e.target.closest(".vol-date");
-        const slots = row.querySelectorAll(".slots input");
-        if (e.target.classList.contains("day-toggle")) {
-          // Turning a date on shows the hours with none selected (= the whole night);
-          // tapping an hour selects it. Turning the date off clears them.
-          slots.forEach((s) => (s.checked = false));
-          row.querySelector(".slots").hidden = !e.target.checked;
-        }
-        row.classList.toggle("on", row.querySelector(".day-toggle").checked);
-        summarise(row);
-      });
+      picker = datePicker(grid, { prefix: "av", label: "I could help on" });
       form.addEventListener("input", (e) => {
         e.target.closest("[data-field]")?.classList.remove("invalid");
         errorBox.textContent = "";
@@ -133,16 +174,7 @@
     form.onsubmit = async (e) => {
       e.preventDefault();
       errorBox.textContent = "";
-      const availability = [...grid.querySelectorAll(".day-toggle:checked")].map((i) => i.value);
-      const availabilityHours = Object.fromEntries(
-        availability.map((d) => [
-          d,
-          (() => {
-            const picked = [...grid.querySelectorAll(`.vol-date[data-date="${d}"] .slots input:checked`)].map((i) => i.value);
-            return picked.length ? picked : [...BCH.hourSlots]; // no hours picked = the whole night
-          })(),
-        ])
-      );
+      const { dates: availability, hours: availabilityHours } = picker.read();
       let ok = true;
       ok &= BCH.setInvalid(field("name"), !val("name"));
       ok &= BCH.setInvalid(field("whatsapp"), !BCH.validPhone(val("whatsapp")));
@@ -187,41 +219,42 @@
   // ---------- volunteer area: shifts ----------
   function setupShifts(data, ref) {
     $("vol-name").textContent = data.name;
-    const box = $("shifts");
     const note = $("shift-status");
-    let shifts = new Set(data.shifts || []);
-    box.replaceChildren();
-
-    BCH.clubNights.forEach((n) => {
-      const row = document.createElement("label");
-      row.className = "shift-row";
-      const usualHours = data.availabilityHours?.[n.date];
-      const usual = (data.availability || []).includes(n.date);
-      row.innerHTML =
-        `<span class="shift-date"><strong>${nightLabel(n)}</strong>` +
-        `<small>Club night #${n.n}${n.note ? " · " + n.note : ""}${usual ? ` · you said you could help${usualHours ? " " + (usualHours.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(usualHours)) : ""}` : ""}</small></span>` +
-        `<input type="checkbox" value="${n.date}"${shifts.has(n.date) ? " checked" : ""}${BCH.isPast(n.date) ? " disabled" : ""}>` +
-        `<span class="knob" aria-hidden="true"></span>`;
-      box.append(row);
-    });
-
-    box.onchange = async (e) => {
-      const input = e.target;
-      const before = new Set(shifts);
-      input.checked ? shifts.add(input.value) : shifts.delete(input.value);
-      note.textContent = "Saving…";
-      try {
-        const { fs } = await firebase();
-        await fs.updateDoc(ref, { shifts: [...shifts].sort() });
-        note.textContent = `Saved. You're helping on ${shifts.size} club night${shifts.size === 1 ? "" : "s"}.`;
-      } catch (err) {
-        console.error(err);
-        shifts = before;
-        input.checked = !input.checked;
-        note.textContent = "Couldn't save: " + err.message;
-      }
+    const said = (d) => {
+      if (!(data.availability || []).includes(d)) return "";
+      const h = data.availabilityHours?.[d];
+      return "You said you could help " + (!h || h.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(h));
     };
-    note.textContent = shifts.size ? `You're helping on ${shifts.size} club night${shifts.size === 1 ? "" : "s"}.` : "";
+    const summary = (n) => (n ? `You're helping on ${n} club night${n === 1 ? "" : "s"}.` : "");
+    let saved = { dates: data.shifts || [], hours: data.shiftHours || {} };
+    let timer;
+
+    const shifts = datePicker($("shifts"), {
+      prefix: "sh",
+      label: "I'll help on",
+      note: said,
+      locked: (d) => BCH.isPast(d),
+      onChange() {
+        // Save shortly after the last tap, so quick hour taps become one save.
+        note.textContent = "Saving…";
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          const { dates, hours } = shifts.read();
+          try {
+            const { fs } = await firebase();
+            await fs.updateDoc(ref, { shifts: dates, shiftHours: hours });
+            saved = { dates, hours };
+            note.textContent = "Saved. " + summary(dates.length);
+          } catch (err) {
+            console.error(err);
+            shifts.set(saved.dates, saved.hours);
+            note.textContent = "Couldn't save: " + err.message;
+          }
+        }, 600);
+      },
+    });
+    shifts.set(saved.dates, saved.hours);
+    note.textContent = summary(saved.dates.length);
     show("team", true);
   }
 
