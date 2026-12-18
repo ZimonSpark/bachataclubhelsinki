@@ -58,14 +58,43 @@
     if (!grid.childElementCount) {
       // One row per club night: a switch for the date, and when it's on, the
       // hourly slots 17:00–02:00, all ticked by default.
-      BCH.clubNights.forEach((n) => {
+      // Every Friday of the season grouped by month, like a calendar. Club nights
+      // get a switch and, when on, the hourly slots 17:00–02:00 (all ticked);
+      // Fridays without a club night are greyed out.
+      const nights = BCH.clubNights;
+      const byDate = Object.fromEntries(nights.map((n) => [n.date, n]));
+      const pad = (x) => String(x).padStart(2, "0");
+      const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const first = BCH.parseDate(nights[0].date);
+      const last = BCH.parseDate(nights[nights.length - 1].date);
+      const start = new Date(first.getFullYear(), first.getMonth(), 1);
+      const end = new Date(last.getFullYear(), last.getMonth() + 1, 0);
+      while (start.getDay() !== 5) start.setDate(start.getDate() + 1);
+
+      let month;
+      for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
+        if (!month || d.getDate() <= 7) {
+          month = document.createElement("div");
+          month.className = "cal-month";
+          month.innerHTML = `<div class="cal-title">${d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</div>`;
+          grid.append(month);
+        }
+        const date = iso(d);
+        const n = byDate[date];
+        const dayBox = `<span class="fri-date"><span class="dnum">${d.getDate()}</span><span class="dname">Fri</span></span>`;
+        if (!n) {
+          const row = document.createElement("div");
+          row.className = "fri-row no-party";
+          row.innerHTML = dayBox + `<div class="fri-info">No club night</div>`;
+          month.append(row);
+          continue;
+        }
         const row = document.createElement("div");
         row.className = "vol-date";
         row.dataset.date = n.date;
         row.innerHTML =
-          `<label class="vol-date-head">` +
-          `<span class="shift-date"><strong>${nightLabel(n)}</strong>` +
-          `<small>Club night #${n.n}${n.note ? " · " + n.note : ""}</small></span>` +
+          `<label class="vol-date-head">` + dayBox +
+          `<span class="fri-info">Club night #${n.n}${n.note ? `<small>${n.note}</small>` : ""}</span>` +
           `<span class="vol-date-hours" aria-live="polite"></span>` +
           `<input type="checkbox" class="day-toggle" value="${n.date}" aria-label="I could help on ${nightLabel(n)}">` +
           `<span class="knob" aria-hidden="true"></span></label>` +
@@ -75,8 +104,8 @@
             return `<input type="checkbox" id="${id}" value="${h}"><label for="${id}">${h}–${BCH.slotEnd(h)}</label>`;
           }).join("") +
           `</div>`;
-        grid.append(row);
-      });
+        month.append(row);
+      }
       const summarise = (row) => {
         const on = [...row.querySelectorAll(".slots input:checked")].map((i) => i.value);
         row.querySelector(".vol-date-hours").textContent =
