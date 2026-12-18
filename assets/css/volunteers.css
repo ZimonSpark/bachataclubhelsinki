@@ -149,3 +149,52 @@
 .vol-date .fri-info small.extra { color: var(--accent-2); }
 .vol-date.locked { opacity: 0.5; }
 .vol-date.locked .vol-date-head { cursor: not-allowed; }
+
+/* ---------- Volunteer area: shift booking board ---------- */
+.night-shifts {
+  border-radius: 10px; background: rgba(11, 3, 4, 0.45); border: 1px solid rgba(255, 42, 58, 0.45);
+  padding: 0.7rem 0.85rem 0.85rem; display: grid; gap: 0.6rem;
+}
+.night-shifts.booked { border-color: var(--ok); box-shadow: 0 0 14px rgba(76, 195, 138, 0.25); }
+.night-shifts.closed { opacity: 0.55; }
+.night-shifts-head { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: 0.9rem; align-items: center; }
+.night-shifts-head .dnum { color: var(--neon-core); text-shadow: var(--glow-text); }
+.my-shift { font-size: 0.82rem; color: var(--muted); text-align: right; }
+.night-shifts.booked .my-shift { color: var(--ok); font-weight: 700; }
+
+.role-line { display: grid; grid-template-columns: 4.2rem 1fr; gap: 0.6rem; align-items: start; }
+.role-label {
+  font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--accent-2); padding-top: 0.55rem;
+}
+.role-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.4rem; }
+.shift {
+  font: inherit; display: grid; gap: 0.1rem; text-align: center; cursor: pointer;
+  padding: 0.4rem 0.3rem; border-radius: 8px;
+  color: var(--text); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.shift .t { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.shift .who { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shift.free:not(:disabled):hover { border-color: var(--ok); box-shadow: 0 0 10px rgba(76, 195, 138, 0.4); }
+.shift.free:disabled { opacity: 0.45; cursor: not-allowed; }
+.shift.taken { opacity: 0.55; cursor: default; background: rgba(138, 122, 128, 0.12); border-style: dashed; }
+.shift.taken .who { color: var(--text); }
+.shift.mine {
+  color: #fff; background: rgba(76, 195, 138, 0.35); border-color: var(--ok);
+  box-shadow: 0 0 12px rgba(76, 195, 138, 0.55);
+}
+.shift.mine .who { color: #e6fff1; font-weight: 700; }
+.shift.mine:disabled { cursor: default; }
+.shift.mine.armed { background: var(--suit); border-color: var(--suit); box-shadow: 0 0 14px rgba(255, 42, 58, 0.8); }
+.shift:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+@media (max-width: 520px) {
+  .night-shifts-head { grid-template-columns: 3.2rem 1fr; }
+  .my-shift { grid-column: 2; text-align: left; }
+  .role-line { grid-template-columns: 1fr; gap: 0.3rem; }
+  .role-label { padding-top: 0; }
+  .role-slots { grid-template-columns: repeat(3, 1fr); gap: 0.3rem; }
+  .shift { padding: 0.4rem 0.15rem; }
+  .shift .t { font-size: 0.76rem; white-space: nowrap; letter-spacing: -0.01em; }
+}

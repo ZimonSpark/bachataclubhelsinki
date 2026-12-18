@@ -177,6 +177,17 @@
 
   // One line per chosen date, with its hours: "Fri, 15 Jan 2027 · all night (17:00–02:00)"
   const hoursText = (h) => (!h || h.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(h));
+  function bookedList(list) {
+    if (!list.length) return "none yet";
+    const box = el("div", "help-dates");
+    list.sort(shiftOrder).forEach((s) => {
+      const line = el("div", null, longDate(s.date) + " · ");
+      line.append(el("span", "hours", shiftText(s)));
+      box.append(line);
+    });
+    return box;
+  }
+
   function helpDates(v, dates = v.availability || [], hoursMap = v.availabilityHours) {
     if (!dates.length) return "none";
     const box = el("div", "help-dates");
@@ -190,7 +201,11 @@
     return box;
   }
 
-  function renderVolunteers(docs) {
+  const roleLabel = (id) => BCH.shiftRoles.find((r) => r.id === id)?.label || id;
+  const shiftText = (s) => `${roleLabel(s.role)} ${s.start}–${BCH.slotEnd(s.start)}`;
+  const shiftOrder = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
+
+  function renderVolunteers(docs, shifts = []) {
     const list = $("volunteer-list");
     if (!list) return;
     list.replaceChildren();
@@ -207,17 +222,57 @@
         ["WhatsApp", whatsapp(v.whatsapp)],
         ["Google account", v.email],
         ["Why / experience", v.why],
-        ["Could help", helpDates(v)],
-        ["Signed up for shifts", approved ? helpDates(v, v.shifts || [], v.shiftHours) : ""],
+        ["Could help", v.availability?.length ? helpDates(v) : ""],
+        ["Booked shifts", approved ? bookedList(shifts.filter((s) => s.uid === v._ref.id)) : ""],
         ["Sent", stamp(v.createdAt)],
       ], v._ref, extra));
     });
   }
 
+  // Booked volunteer shifts on one night; the admin can remove one with ✕.
+  function shiftRow(date, list, fullName) {
+    const row = el("div", "cal-row volunteer");
+    row.append(el("span", "cal-row-label", "Volunteers"));
+    const names = el("div", "names");
+    if (!list.length) names.append(el("span", "none", "no shifts booked"));
+    list.forEach((s) => {
+      const v = fullName[s.uid];
+      const chip = el("span", "name volunteer", `${v ? v.name : s.name} · ${shiftText(s)}`);
+      chip.title = v ? `${v.whatsapp}` : "";
+      const x = el("button", "unschedule", "\u2715");
+      x.type = "button";
+      x.title = `Remove ${s.name} from ${shiftText(s)}`;
+      x.setAttribute("aria-label", x.title);
+      x.addEventListener("click", async () => {
+        if (!x.classList.contains("armed")) {
+          x.classList.add("armed");
+          x.textContent = "Remove?";
+          setTimeout(() => { x.classList.remove("armed"); x.textContent = "\u2715"; }, 4000);
+          return;
+        }
+        try {
+          const { db, fs } = await firebase();
+          const batch = fs.writeBatch(db);
+          batch.delete(s._ref);
+          batch.delete(fs.doc(db, "clubShiftLocks", `${s.date}_${s.uid}`));
+          await batch.commit();
+          await load();
+        } catch (err) {
+          status.textContent = "Couldn't remove the shift: " + err.message;
+        }
+      });
+      chip.append(x);
+      names.append(chip);
+    });
+    row.append(names);
+    return row;
+  }
+
   // ---------- calendar (admin-calendar.html) ----------
   // Every Friday of the season grouped by month; each club night lists the artists
   // who picked it as Favourite or Possible, plus birthday dances booked for it.
-  function renderCalendar(artists, birthdays, volunteers = []) {
+  function renderCalendar(artists, birthdays, volunteers = [], shifts = []) {
+    const fullName = Object.fromEntries(volunteers.map((v) => [v._ref.id, v]));
     const root = $("calendar");
     root.replaceChildren();
     const pad = (n) => String(n).padStart(2, "0");
@@ -330,7 +385,7 @@
         el("span", "t-fav", `${favs.length} fav`),
         el("span", "t-pos", `${poss.length} possible`),
         el("span", "t-bday", `${bdays.length} birthday${bdays.length === 1 ? "" : "s"}`),
-        el("span", "t-vol", `${volunteers.filter((v) => v.status === "approved" && v.shifts?.includes(date)).length} volunteers`),
+        el("span", "t-vol", (() => { const k = shifts.filter((s) => s.date === date).length; return `${k} shift${k === 1 ? "" : "s"} booked`; })()),
       );
       head.append(tally);
       if (artists.some((a) => a.scheduledDate === date)) card.classList.add("has-workshop");
@@ -341,13 +396,7 @@
         artistRow("Possible", "possible", poss, date),
       );
       card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
-      const team = volunteers.filter((v) => v.status === "approved" && v.shifts?.includes(date));
-      card.append(nameRow("Volunteers", "volunteer", team,
-        (v) => {
-          const h = v.shiftHours?.[date];
-          return !h || h.length === BCH.hourSlots.length ? v.name : `${v.name} · ${BCH.formatHours(h)}`;
-        },
-        (v) => `${v.whatsapp} · ${hoursText(v.shiftHours?.[date])}`));
+      card.append(shiftRow(date, shifts.filter((s) => s.date === date).sort(shiftOrder), fullName));
       grid.append(card);
     }
   }
@@ -378,17 +427,18 @@
     status.textContent = "Loading applications…";
     const newestFirst = (snap) =>
       snap.docs.map((d) => ({ ...d.data(), _ref: d.ref })).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
-    const [artists, birthdays, volunteers] = await Promise.all([
+    const [artists, birthdays, volunteers, shifts] = await Promise.all([
       fs.getDocs(fs.collection(db, "clubArtistApplications")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubBirthdayDances")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubVolunteers")).then(newestFirst),
+      fs.getDocs(fs.collection(db, "clubShifts")).then((snap) => snap.docs.map((d) => ({ ...d.data(), _id: d.id, _ref: d.ref }))),
     ]);
     if ($("artist-list")) {
       renderArtists(artists);
       renderBirthdays(birthdays);
-      renderVolunteers(volunteers);
+      renderVolunteers(volunteers, shifts);
     }
-    if ($("calendar")) renderCalendar(artists, birthdays, volunteers);
+    if ($("calendar")) renderCalendar(artists, birthdays, volunteers, shifts);
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;

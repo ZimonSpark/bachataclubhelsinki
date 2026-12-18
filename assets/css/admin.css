@@ -258,3 +258,5 @@
 .cal-switch.volunteers input:checked + .knob { background: #c9b8b9; border-color: #c9b8b9; box-shadow: 0 0 10px rgba(255, 241, 241, 0.4); }
 .admin-cal.hide-volunteers .cal-row.volunteer,
 .admin-cal.hide-volunteers .t-vol { display: none; }
+.name.volunteer { display: inline-flex; align-items: center; gap: 0.3rem; }
+.unschedule.armed { color: #fff; background: var(--suit); font-weight: 700; }
