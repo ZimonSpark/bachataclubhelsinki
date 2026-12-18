@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book a Birthday Dance – Bachata Club Helsinki</title>
+  <meta name="description" content="Apply for a birthday dance at a Bachata Club Helsinki club night.">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/css/site.css?v=2">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><img src="assets/img/logo-white.png" alt="Bachata Club Helsinki" width="137" height="40"></a>
+    <nav>
+      <a href="gallery.html">Gallery</a>
+      <a href="birthday.html" aria-current="page">Birthday dance</a>
+      <a href="artists.html">Artist workshops</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Book a <span class="grad">birthday dance</span> 🎂</h1>
+    <p class="lead">Celebrate on the dance floor! Pick a club night and your favourite song. You can book for yourself or for a friend. Each person can have one birthday dance per season.</p>
+    <div id="preview-banner" class="banner" hidden></div>
+
+    <form id="birthday-form" novalidate>
+      <fieldset class="card">
+        <legend>Who is the birthday dance for?</legend>
+        <div class="toggle">
+          <input type="radio" name="for" id="for-me" value="me" checked>
+          <label for="for-me">For me</label>
+          <input type="radio" name="for" id="for-friend" value="someone_else">
+          <label for="for-friend">For someone else</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend id="applicant-legend">Your details</legend>
+        <div class="field" data-field="applicantName">
+          <label for="applicantName">Name</label>
+          <input id="applicantName" name="applicantName" autocomplete="name" maxlength="80">
+          <span class="error-msg">Please enter your name.</span>
+        </div>
+        <div class="field" data-field="applicantWhatsapp">
+          <label for="applicantWhatsapp">WhatsApp number</label>
+          <input id="applicantWhatsapp" name="applicantWhatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+358 40 123 4567" maxlength="25">
+          <span class="hint">Include the country code. We'll confirm the booking here.</span>
+          <span class="error-msg">Please enter a valid WhatsApp number.</span>
+        </div>
+      </fieldset>
+
+      <fieldset class="card" id="bday-person" hidden>
+        <legend>Birthday person</legend>
+        <p class="sub">Who are we celebrating?</p>
+        <div class="field" data-field="birthdayName">
+          <label for="birthdayName">Their name</label>
+          <input id="birthdayName" name="birthdayName" maxlength="80">
+          <span class="error-msg">Please enter the birthday person's name.</span>
+        </div>
+        <div class="field" data-field="birthdayWhatsapp">
+          <label for="birthdayWhatsapp">Their WhatsApp number</label>
+          <input id="birthdayWhatsapp" name="birthdayWhatsapp" type="tel" inputmode="tel" placeholder="+358 40 123 4567" maxlength="25">
+          <span class="error-msg">Please enter a valid WhatsApp number.</span>
+        </div>
+      </fieldset>
+
+      <fieldset class="card" data-field="date">
+        <legend>Pick a club night</legend>
+        <p class="sub">Season 2 club nights (Fridays).</p>
+        <div id="date-grid" class="date-grid"></div>
+        <span class="error-msg" style="margin-top:.6rem">Please pick a date.</span>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend>Favourite song</legend>
+        <div class="field" data-field="song">
+          <label for="song">Song for the birthday dance</label>
+          <input id="song" name="song" maxlength="300" placeholder="https://open.spotify.com/track/… or song + artist">
+          <span class="hint">A Spotify link is best. A YouTube link or the song name and artist works too.</span>
+          <span class="error-msg">Please tell us the song.</span>
+        </div>
+      </fieldset>
+
+      <label class="consent" data-field="consent">
+        <input type="checkbox" id="consent" name="consent">
+        <span>I agree that Bachata Club Helsinki stores these details to organise the birthday dance and contacts us on WhatsApp. If I'm booking for someone else, they're happy to be contacted too.</span>
+      </label>
+
+      <div>
+        <button type="submit" class="btn" id="submit-btn">Send application</button>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </div>
+    </form>
+
+    <section id="success" class="card success" hidden aria-live="polite">
+      <div class="big">💃🎉🕺</div>
+      <h2>Application received!</h2>
+      <p id="success-text">You'll receive confirmation on WhatsApp.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">&copy; 2026 Bachata Club Helsinki</footer>
+
+  <script src="assets/js/config.js?v=2"></script>
+  <script src="assets/js/birthday.js?v=2"></script>
+</body>
+</html>

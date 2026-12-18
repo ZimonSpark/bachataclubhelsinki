@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bachata Club Helsinki</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <meta name="description" content="Bachata Club Helsinki – social dancing, classes and events in Helsinki.">
   <style>
     :root {
-      --bg: #1a0f14;
-      --accent: #e8445a;
-      --accent-2: #f7a541;
+      --bg: #160d0b;
+      --accent: #f2441c;
+      --accent-2: #ff8a5c;
       --text: #fbeff2;
       --muted: #c9aab3;
     }
@@ -25,8 +26,8 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 20% 20%, rgba(232, 68, 90, 0.35), transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(247, 165, 65, 0.25), transparent 50%),
+        radial-gradient(circle at 20% 20%, rgba(242, 68, 28, 0.30), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(255, 138, 92, 0.18), transparent 50%),
         var(--bg);
     }
     .tag {
@@ -36,16 +37,10 @@
       color: var(--accent-2);
       margin-bottom: 1rem;
     }
-    h1 {
-      font-size: clamp(2.5rem, 8vw, 5rem);
-      line-height: 1.05;
-      font-weight: 800;
-    }
-    h1 span {
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+    h1 img {
+      display: block;
+      width: min(560px, 86vw);
+      height: auto;
     }
     p {
       max-width: 34rem;
@@ -54,13 +49,24 @@
       line-height: 1.6;
       color: var(--muted);
     }
-    .badge {
+    .actions {
       margin-top: 2.5rem;
-      padding: 0.6rem 1.2rem;
-      border: 1px solid rgba(251, 239, 242, 0.25);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      justify-content: center;
+    }
+    .btn {
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
       border-radius: 999px;
-      font-size: 0.9rem;
-      color: var(--muted);
+      padding: 0.85rem 1.6rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+    .btn.ghost {
+      background: transparent;
+      border: 1px solid rgba(251, 239, 242, 0.25);
     }
     footer {
       position: fixed;
@@ -72,9 +78,13 @@
 </head>
 <body>
   <div class="tag">Helsinki · Social Dance</div>
-  <h1>Bachata Club <span>Helsinki</span></h1>
+  <h1><img src="assets/img/logo-orange.png" alt="Bachata Club Helsinki" width="851" height="248"></h1>
   <p>Classes, socials and good vibes. Our new website is on its way — see you on the dance floor! 💃🕺</p>
-  <div class="badge">✅ bachataclubhelsinki.org is live</div>
+  <div class="actions">
+    <a class="btn" href="birthday.html">🎂 Book a birthday dance</a>
+    <a class="btn ghost" href="gallery.html">📸 Gallery</a>
+    <a class="btn ghost" href="artists.html">Artists: teach a workshop</a>
+  </div>
   <footer>&copy; 2026 Bachata Club Helsinki</footer>
 </body>
 </html>

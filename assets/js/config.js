@@ -1,0 +1,133 @@
+// =====================================================================
+//  Bachata Club Helsinki – site settings
+//  Edit this file to change the season calendar or the deadline.
+// =====================================================================
+window.BCH = {
+  // Set to true to show a "dates are placeholders" notice on the forms.
+  sampleDates: false,
+
+  // Season 2 club nights (all Fridays, YYYY-MM-DD).
+  // "n" = club night number, optional "note" shows under the date.
+  clubNights: [
+    { date: "2027-01-15", n: 1, note: "Opening party" },
+    { date: "2027-01-22", n: 2 },
+    { date: "2027-01-29", n: 3 },
+    { date: "2027-02-19", n: 4, note: "Winter holiday eve" },
+    { date: "2027-03-05", n: 5 },
+    { date: "2027-03-12", n: 6 },
+    { date: "2027-03-19", n: 7 },
+    { date: "2027-04-09", n: 8 },
+    { date: "2027-04-16", n: 9 },
+    { date: "2027-04-23", n: 10, note: "Closing party" },
+  ],
+
+  // Artist workshop applications close at midnight Helsinki time
+  // at the end of 31 Dec 2026 (= 1 Jan 2027 00:00, UTC+2).
+  artistDeadline: "2027-01-01T00:00:00+02:00",
+
+  // Gallery: reads ONLY this Google Drive folder ("Season 2"), which must be
+  // shared as "Anyone with the link". One subfolder per club night, named
+  // "YYYY-MM-DD Title". A file whose name starts with "cover" is the card photo.
+  driveFolderId: "1WtIHuNtFRud5p9NlaELxpMIU59cGUgPM",
+  // Google API key restricted to bachataclubhelsinki.org + the Drive API.
+  driveApiKey: "AIzaSyD9sOkI2mmaV1pq0I-rnu8qyz14KFgtR3Q",
+
+  // Applications are stored in the shared Bachata Factory Helsinki Firebase
+  // project (this config is public by design; security lives in the
+  // Firestore rules). Set to null for preview mode (nothing is sent).
+  firebase: {
+    apiKey: "AIzaSyAzPoIMukNNswoUHL_gAtpaXXdSAaGS7yw",
+    authDomain: "bachata-factory-helsinki.firebaseapp.com",
+    projectId: "bachata-factory-helsinki",
+    storageBucket: "bachata-factory-helsinki.firebasestorage.app",
+    messagingSenderId: "34439146513",
+    appId: "1:34439146513:web:7d892160b957b96c4995b0",
+  },
+};
+
+// ---------- shared helpers ----------
+BCH.parseDate = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+BCH.formatDate = (iso, opts = { weekday: "short", day: "numeric", month: "short" }) =>
+  BCH.parseDate(iso).toLocaleDateString("en-GB", opts);
+
+BCH.isPast = (iso) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return BCH.parseDate(iso) < today;
+};
+
+// Accepts "+358 40 123 4567", "040-1234567" etc. Needs 7–15 digits.
+BCH.validPhone = (v) => {
+  const digits = v.replace(/\D/g, "");
+  return /^[+\d][\d\s\-()]*$/.test(v.trim()) && digits.length >= 7 && digits.length <= 15;
+};
+
+// Phone number -> digits in international form (Finnish 040… -> 35840…),
+// so the same person is recognised however they typed their number.
+BCH.phoneDigits = (v) => {
+  let d = v.replace(/\D/g, "");
+  if (v.trim().startsWith("00")) d = d.slice(2);
+  else if (!v.trim().startsWith("+") && d.startsWith("0")) d = "358" + d.slice(1);
+  return d;
+};
+
+const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.13.2/";
+let dbPromise;
+function getDb() {
+  dbPromise ??= (async () => {
+    const { initializeApp } = await import(FIREBASE_SDK + "firebase-app.js");
+    const fs = await import(FIREBASE_SDK + "firebase-firestore.js");
+    return { fs, db: fs.getFirestore(initializeApp(BCH.firebase, "bachata-club")) };
+  })();
+  return dbPromise;
+}
+
+// Sends an application. type: "birthday" | "artist".
+BCH.submit = async (type, data) => {
+  if (!BCH.firebase) {
+    console.info("[preview] would send:", type, data);
+    await new Promise((r) => setTimeout(r, 500));
+    return { preview: true };
+  }
+  const { fs, db } = await getDb();
+  const doc = { ...data, createdAt: fs.serverTimestamp() };
+  try {
+    if (type === "birthday") {
+      // One birthday dance per person: the document ID is their number.
+      // Creating it again is refused by the database rules.
+      await fs.setDoc(fs.doc(db, "clubBirthdayDances", data.birthdayWhatsappDigits), doc);
+    } else {
+      await fs.addDoc(fs.collection(db, "clubArtistApplications"), doc);
+    }
+    return {};
+  } catch (err) {
+    console.error(err);
+    if (err.code === "permission-denied") {
+      throw new Error(type === "birthday"
+        ? "A birthday dance has already been requested for this WhatsApp number. Each person can have one per season. Questions? Message us on WhatsApp."
+        : "Your application couldn't be accepted. Applications may be closed, or something in the form is off.");
+    }
+    throw new Error("Couldn't send right now. Check your connection and try again.");
+  }
+};
+
+// Mark a field wrapper invalid/valid.
+BCH.setInvalid = (el, bad) => {
+  el.classList.toggle("invalid", bad);
+  return !bad;
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  const banner = document.getElementById("preview-banner");
+  if (banner && (BCH.sampleDates || !BCH.firebase)) {
+    const bits = [];
+    if (BCH.sampleDates) bits.push("the dates shown are placeholders");
+    if (!BCH.firebase) bits.push("applications are not sent anywhere yet");
+    banner.textContent = "Preview: " + bits.join(" and ") + ".";
+    banner.hidden = false;
+  }
+});

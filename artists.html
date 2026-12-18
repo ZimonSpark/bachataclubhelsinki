@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Artist Pre-Party Workshops – Bachata Club Helsinki</title>
+  <meta name="description" content="Dance artists: apply to teach a pre-party workshop at Bachata Club Helsinki, Season 2.">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/css/site.css?v=2">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><img src="assets/img/logo-white.png" alt="Bachata Club Helsinki" width="137" height="40"></a>
+    <nav>
+      <a href="gallery.html">Gallery</a>
+      <a href="birthday.html">Birthday dance</a>
+      <a href="artists.html" aria-current="page">Artist workshops</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Teach a <span class="grad">pre-party workshop</span></h1>
+    <p class="lead">Dance artists, Season 2 of Bachata Club Helsinki is coming! Tell us which club night you'd love to teach the pre-party workshop, and which dates are possible or don't work for you.</p>
+
+    <div class="countdown" id="countdown">
+      <div class="label">Applications close<strong id="deadline-text"></strong></div>
+      <div class="units">
+        <div class="unit"><span class="num" id="cd-d">–</span><span class="lbl">days</span></div>
+        <div class="unit"><span class="num" id="cd-h">–</span><span class="lbl">hours</span></div>
+        <div class="unit"><span class="num" id="cd-m">–</span><span class="lbl">min</span></div>
+        <div class="unit"><span class="num" id="cd-s">–</span><span class="lbl">sec</span></div>
+      </div>
+    </div>
+
+    <div id="preview-banner" class="banner" hidden></div>
+
+    <form id="artist-form" novalidate>
+      <fieldset class="card">
+        <legend>About you</legend>
+        <div class="field" data-field="name">
+          <label for="name">Name(s)</label>
+          <input id="name" name="name" autocomplete="name" maxlength="120" placeholder="e.g. Maria & Juan">
+          <span class="error-msg">Please enter your name(s).</span>
+        </div>
+        <div class="field" data-field="nickname">
+          <label for="nickname">Dancer / artist name</label>
+          <input id="nickname" name="nickname" maxlength="80" placeholder="e.g. Maria y Juan">
+          <span class="error-msg">Please enter your dancer name.</span>
+        </div>
+        <div class="field" data-field="whatsapp">
+          <label for="whatsapp">WhatsApp number</label>
+          <input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+358 40 123 4567" maxlength="25">
+          <span class="hint">Include the country code. We'll contact you here.</span>
+          <span class="error-msg">Please enter a valid WhatsApp number.</span>
+        </div>
+        <div class="field" data-field="description">
+          <label for="description">Short description <span class="hint">(optional)</span></label>
+          <textarea id="description" name="description" maxlength="600" placeholder="Applying as a couple? Write both names here, e.g. &quot;Maria Virtanen & Juan García&quot;."></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset class="card" data-field="dates">
+        <legend>Your availability</legend>
+        <p class="sub">Answer <strong>every</strong> date. Pick <strong>one ★ Favourite</strong>, and mark the others as Possible or Not possible.</p>
+        <div class="avail" id="avail"></div>
+        <p class="progress" id="progress"></p>
+        <span class="error-msg" id="dates-error"></span>
+      </fieldset>
+
+      <label class="consent" data-field="consent">
+        <input type="checkbox" id="consent" name="consent">
+        <span>I agree that Bachata Club Helsinki stores these details to plan the Season 2 workshops and contacts me on WhatsApp.</span>
+      </label>
+
+      <div>
+        <button type="submit" class="btn" id="submit-btn">Send application</button>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </div>
+    </form>
+
+    <section id="success" class="card success" hidden aria-live="polite">
+      <div class="big">🎶✨</div>
+      <h2>Thank you for applying!</h2>
+      <p id="success-text">We'll get back to you on WhatsApp.</p>
+    </section>
+
+    <section id="closed" class="card closed" hidden>
+      <h2>Applications are closed</h2>
+      <p>The deadline for Season 2 workshop applications has passed. Thank you to everyone who applied!</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">&copy; 2026 Bachata Club Helsinki</footer>
+
+  <script src="assets/js/config.js?v=2"></script>
+  <script src="assets/js/artists.js?v=2"></script>
+</body>
+</html>

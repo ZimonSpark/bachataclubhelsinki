@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gallery – Bachata Club Helsinki</title>
+  <meta name="description" content="Photos and videos from Bachata Club Helsinki club nights.">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/css/site.css?v=2">
+  <link rel="stylesheet" href="assets/css/gallery.css?v=2">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><img src="assets/img/logo-white.png" alt="Bachata Club Helsinki" width="137" height="40"></a>
+    <nav>
+      <a href="gallery.html" aria-current="page">Gallery</a>
+      <a href="birthday.html">Birthday dance</a>
+      <a href="artists.html">Artist workshops</a>
+    </nav>
+  </header>
+
+  <main class="page page--wide">
+    <!-- List of club nights -->
+    <section id="nights-view">
+      <h1><span class="grad">Gallery</span></h1>
+      <p class="lead">Photos and videos from our club nights. Find yourself, and download your favourites!</p>
+      <div id="nights" class="nights-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- One club night -->
+    <section id="night-view" hidden>
+      <a class="back" href="gallery.html">← All club nights</a>
+      <h1 id="night-title"></h1>
+      <p class="lead" id="night-meta"></p>
+      <div id="media" class="media-grid"></div>
+    </section>
+
+    <p id="gallery-status" class="gallery-status"></p>
+  </main>
+
+  <!-- Full-screen viewer -->
+  <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <div class="viewer-bar">
+      <span id="viewer-count"></span>
+      <div>
+        <a id="viewer-download" class="viewer-btn" href="#" target="_blank" rel="noopener">⬇ Download</a>
+        <button id="viewer-close" class="viewer-btn" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <button id="viewer-prev" class="viewer-nav prev" aria-label="Previous">‹</button>
+    <div id="viewer-stage" class="viewer-stage"></div>
+    <button id="viewer-next" class="viewer-nav next" aria-label="Next">›</button>
+  </div>
+
+  <footer class="site-footer">&copy; 2026 Bachata Club Helsinki · Want a photo removed? Message us on WhatsApp.</footer>
+
+  <script src="assets/js/config.js?v=2"></script>
+  <script src="assets/js/gallery.js?v=2"></script>
+</body>
+</html>
