@@ -46,12 +46,54 @@
   }
 
   // Builds one collapsible application: summary line + definition list.
-  function appCard(title, subtitle, when, rows) {
+  const BIN =
+    '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/>' +
+    '<path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+
+  // Two-press delete: the first press arms the button, the second deletes.
+  // It disarms itself after 4 seconds.
+  function deleteButton(label, ref) {
+    const b = el("button", "bin");
+    b.type = "button";
+    b.innerHTML = BIN + '<span class="bin-text">Delete?</span>';
+    b.title = `Delete ${label}`;
+    b.setAttribute("aria-label", `Delete ${label}`);
+    let timer;
+    b.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!b.classList.contains("armed")) {
+        b.classList.add("armed");
+        b.setAttribute("aria-label", `Press again to delete ${label}`);
+        timer = setTimeout(() => {
+          b.classList.remove("armed");
+          b.setAttribute("aria-label", `Delete ${label}`);
+        }, 4000);
+        return;
+      }
+      clearTimeout(timer);
+      b.disabled = true;
+      try {
+        const { fs } = await firebase();
+        await fs.deleteDoc(ref);
+        await load();
+      } catch (err) {
+        b.disabled = false;
+        b.classList.remove("armed");
+        status.textContent = "Couldn't delete: " + err.message;
+      }
+    });
+    return b;
+  }
+
+  function appCard(title, subtitle, when, rows, ref) {
     const d = el("details", "app");
     const s = el("summary");
     const who = el("span", "who-line", title);
     if (subtitle) { who.append(" "); who.append(el("small", null, subtitle)); }
     s.append(who, el("span", "when", when));
+    if (ref) s.append(deleteButton(`the application from ${title}`, ref));
     const dl = el("dl", "details");
     rows.forEach(([label, value]) => {
       if (value == null || value === "") return;
@@ -87,7 +129,7 @@
         ["All dates", chips],
         ["Description", a.description],
         ["Sent", stamp(a.createdAt)],
-      ]));
+      ], a._ref));
     });
   }
 
@@ -106,7 +148,7 @@
         ["Booked by", b.forSomeoneElse ? b.applicantName : "themselves"],
         ["Booker's WhatsApp", b.forSomeoneElse ? whatsapp(b.applicantWhatsapp) : ""],
         ["Sent", stamp(b.createdAt)],
-      ]));
+      ], b._ref));
     });
   }
 
@@ -169,21 +211,23 @@
       const favs = who(artists, (a) => a.favourite === date);
       const poss = who(artists, (a) => a.possible?.includes(date));
       const bdays = who(birthdays, (b) => b.date === date);
-      const card = el("div", "night party" + (favs.length ? " has-fav" : ""));
+      const card = el("div", "night party" + (favs.length ? " has-fav" : "") + (bdays.length ? " has-bday" : ""));
       const info = el("div", "night-info", `Club night #${night.n}`);
       if (night.note) info.append(el("small", null, night.note));
       head.append(info);
       const tally = el("div", "tally");
-      tally.append(el("span", "t-fav", `${favs.length} fav`), el("span", "t-pos", `${poss.length} possible`));
+      tally.append(
+        el("span", "t-fav", `${favs.length} fav`),
+        el("span", "t-pos", `${poss.length} possible`),
+        el("span", "t-bday", `${bdays.length} birthday${bdays.length === 1 ? "" : "s"}`),
+      );
       head.append(tally);
       card.append(
         head,
         nameRow("Favourite", "favourite", favs, (a) => a.name, (a) => `${a.social} · ${a.whatsapp}`),
         nameRow("Possible", "possible", poss, (a) => a.name, (a) => `${a.social} · ${a.whatsapp}`),
       );
-      if (bdays.length) {
-        card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
-      }
+      card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
       grid.append(card);
     }
   }
@@ -192,7 +236,7 @@
     const { db, fs } = await firebase();
     status.textContent = "Loading applications…";
     const newestFirst = (snap) =>
-      snap.docs.map((d) => d.data()).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+      snap.docs.map((d) => ({ ...d.data(), _ref: d.ref })).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
     const [artists, birthdays] = await Promise.all([
       fs.getDocs(fs.collection(db, "clubArtistApplications")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubBirthdayDances")).then(newestFirst),
@@ -213,6 +257,18 @@
       target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
+
+  // ---------- calendar switches ----------
+  document.querySelectorAll(".cal-switch input").forEach((box) => {
+    const key = "bch-cal-" + box.value;
+    box.checked = localStorage.getItem(key) !== "off";
+    const apply = () => $("calendar").classList.toggle("hide-" + box.value, !box.checked);
+    apply();
+    box.addEventListener("change", () => {
+      localStorage.setItem(key, box.checked ? "on" : "off");
+      apply();
+    });
+  });
 
   // ---------- auth ----------
   async function start() {

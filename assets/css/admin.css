@@ -153,3 +153,61 @@
 .name.favourite { background: var(--suit); color: #fff; box-shadow: 0 0 10px rgba(255, 42, 58, 0.55); }
 .name.possible { background: rgba(76, 195, 138, 0.2); color: var(--ok); border: 1px solid rgba(76, 195, 138, 0.45); }
 .name.birthday { background: rgba(131, 92, 171, 0.25); color: #d6c2ee; border: 1px solid rgba(131, 92, 171, 0.6); }
+
+/* ---------- Two-press delete (bin) ---------- */
+.app > summary { grid-template-columns: 1.1rem 1fr auto auto; }
+.bin {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font: inherit; font-size: 0.8rem; font-weight: 700;
+  padding: 0.35rem; border-radius: 8px; cursor: pointer;
+  background: none; color: var(--muted); border: 1px solid transparent;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.bin:hover { color: var(--text); border-color: var(--border); }
+.bin:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.bin .bin-text { display: none; }
+.bin.armed {
+  color: #fff; background: var(--suit); border-color: transparent; padding-inline: 0.6rem;
+  box-shadow: 0 0 14px rgba(255, 42, 58, 0.8);
+  animation: bin-pulse 0.9s ease-in-out infinite alternate;
+}
+.bin.armed .bin-text { display: inline; }
+.bin:disabled { opacity: 0.5; cursor: wait; }
+@keyframes bin-pulse { to { box-shadow: 0 0 22px rgba(255, 42, 58, 1); } }
+@media (prefers-reduced-motion: reduce) { .bin.armed { animation: none; } }
+@media (max-width: 600px) {
+  .app > summary { grid-template-columns: 1.1rem 1fr auto; }
+  .app .when { grid-column: 2; grid-row: 2; }
+  .app .bin { grid-column: 3; grid-row: 1 / span 2; }
+}
+
+/* ---------- Calendar on/off switches ---------- */
+.cal-switches { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; margin: 0 0 1.25rem; }
+.cal-switch { display: inline-flex; align-items: center; gap: 0.55rem; cursor: pointer; font-weight: 700; font-size: 0.95rem; user-select: none; }
+.cal-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.cal-switch .knob {
+  position: relative; width: 2.6rem; height: 1.45rem; border-radius: 999px;
+  background: rgba(138, 122, 128, 0.3); border: 1px solid rgba(138, 122, 128, 0.5);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.cal-switch .knob::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 1.1rem; height: 1.1rem; border-radius: 50%;
+  background: var(--muted); transition: transform 0.15s ease, background 0.15s ease;
+}
+.cal-switch input:checked + .knob::after { transform: translateX(1.15rem); background: #fff; }
+.cal-switch.artists input:checked + .knob { background: var(--suit); border-color: var(--suit); box-shadow: 0 0 12px rgba(255, 42, 58, 0.6); }
+.cal-switch.birthdays input:checked + .knob { background: var(--violet, #835cab); border-color: var(--violet, #835cab); box-shadow: 0 0 12px rgba(131, 92, 171, 0.7); }
+.cal-switch input:focus-visible + .knob { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.cal-switch input:not(:checked) ~ * { opacity: 0.6; }
+
+.t-bday { color: #d6c2ee; }
+.night.has-bday:not(.has-fav) { border-color: rgba(131, 92, 171, 0.7); }
+.admin-cal.hide-artists .cal-row.favourite,
+.admin-cal.hide-artists .cal-row.possible,
+.admin-cal.hide-artists .t-fav,
+.admin-cal.hide-artists .t-pos,
+.admin-cal.hide-birthdays .cal-row.birthday,
+.admin-cal.hide-birthdays .t-bday { display: none; }
+.admin-cal.hide-artists .night.has-fav { border-color: rgba(255, 42, 58, 0.45); box-shadow: none; }
+.admin-cal.hide-artists .night.has-bday { border-color: rgba(131, 92, 171, 0.7); }
+.admin-cal.hide-birthdays .night.has-bday:not(.has-fav) { border-color: rgba(255, 42, 58, 0.45); }
