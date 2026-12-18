@@ -60,7 +60,7 @@ BCH.shiftRoles = [
 BCH.shiftCancelHours = 48;
 // Volunteer perks, unlocked by hours volunteered (each past shift = 1 hour).
 BCH.perks = [
-  { hours: 2, label: "Sticker" },
+  { hours: 2, label: "Patch" },
   { hours: 5, label: "Branded water bottle" },
   { hours: 10, label: "Branded hoodie" },
 ];
