@@ -211,3 +211,28 @@
 .admin-cal.hide-artists .night.has-fav { border-color: rgba(255, 42, 58, 0.45); box-shadow: none; }
 .admin-cal.hide-artists .night.has-bday { border-color: rgba(131, 92, 171, 0.7); }
 .admin-cal.hide-birthdays .night.has-bday:not(.has-fav) { border-color: rgba(255, 42, 58, 0.45); }
+
+/* ---------- Workshop scheduling (calendar) ---------- */
+.name.pick { font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+.name.pick:hover { outline: 2px solid var(--neon-core); outline-offset: 1px; }
+.name.pick:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.name.favourite.pick { border-color: var(--suit); }
+.name.pick.is-scheduled { outline: 2px solid var(--neon-core); outline-offset: 1px; }
+.name.pick.elsewhere { opacity: 0.55; }
+.name.pick small { font-weight: 400; font-size: 0.75rem; }
+
+.cal-row.workshop { padding: 0.4rem 0.5rem; margin: 0 -0.35rem; border-radius: 8px; background: rgba(11, 3, 4, 0.5); }
+.cal-row.workshop .cal-row-label { color: var(--neon-core); }
+.name.scheduled {
+  display: inline-flex; align-items: center; gap: 0.4rem; cursor: default;
+  color: var(--neon-core); font-weight: 800; letter-spacing: 0.02em;
+  border: 1px solid var(--neon); box-shadow: 0 0 12px rgba(255, 42, 58, 0.7), inset 0 0 8px rgba(255, 42, 58, 0.4);
+  text-shadow: var(--glow-text);
+}
+.unschedule {
+  font: inherit; font-size: 0.75rem; line-height: 1; padding: 0.15rem 0.3rem; border-radius: 6px;
+  background: none; border: 0; color: var(--muted); cursor: pointer;
+}
+.unschedule:hover { color: #fff; background: rgba(255, 42, 58, 0.35); }
+.night.has-workshop { border-color: var(--neon); box-shadow: 0 0 20px rgba(255, 42, 58, 0.35); }
+.admin-cal.hide-artists .cal-row.workshop { display: none; }

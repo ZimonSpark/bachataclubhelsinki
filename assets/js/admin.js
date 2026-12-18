@@ -119,7 +119,9 @@
         const label = BCH.formatDate(n.date, { day: "numeric", month: "short" });
         chips.append(el("span", `chip ${kind}`, (kind === "favourite" ? "★ " : "") + label));
       });
-      list.append(appCard(a.name, `★ ${BCH.formatDate(a.favourite)}`, `sent ${stamp(a.createdAt)}`, [
+      const sub = a.scheduledDate ? `Scheduled ${BCH.formatDate(a.scheduledDate)}` : `★ ${BCH.formatDate(a.favourite)}`;
+      list.append(appCard(a.name, sub, `sent ${stamp(a.createdAt)}`, [
+        ["Scheduled workshop", a.scheduledDate ? longDate(a.scheduledDate) : "not scheduled yet"],
         ["Dancers / artists", a.name],
         ["Instagram / social", a.social ? socialLink(a.social) : (a.nickname || "")],
         ["WhatsApp", whatsapp(a.whatsapp)],
@@ -184,6 +186,54 @@
       return row;
     }
 
+    const short = (iso) => BCH.formatDate(iso, { day: "numeric", month: "short" });
+    function artistRow(label, kind, people, date) {
+      const row = el("div", `cal-row ${kind}`);
+      row.append(el("span", "cal-row-label", label));
+      const names = el("div", "names");
+      if (!people.length) names.append(el("span", "none", "nobody yet"));
+      people.forEach((a) => {
+        const chip = el("button", `name ${kind} pick`, a.name);
+        chip.type = "button";
+        if (a.scheduledDate === date) {
+          chip.classList.add("is-scheduled");
+          chip.title = `Scheduled for this night · ${a.social} · ${a.whatsapp}`;
+        } else if (a.scheduledDate) {
+          chip.classList.add("elsewhere");
+          chip.append(el("small", null, ` (on ${short(a.scheduledDate)})`));
+          chip.title = `Already scheduled on ${short(a.scheduledDate)}. Press to move them to this night.`;
+        } else {
+          chip.title = `Press to schedule for this night · ${a.social} · ${a.whatsapp}`;
+        }
+        chip.addEventListener("click", () => schedule(a, date, artists));
+        names.append(chip);
+      });
+      row.append(names);
+      return row;
+    }
+
+    function workshopRow(date) {
+      const row = el("div", "cal-row workshop");
+      row.append(el("span", "cal-row-label", "Workshop"));
+      const box = el("div", "names");
+      const a = artists.find((x) => x.scheduledDate === date);
+      if (!a) {
+        box.append(el("span", "none", "not scheduled yet. Press a name below."));
+      } else {
+        const chip = el("span", "name scheduled", a.name);
+        chip.title = `${a.social} · ${a.whatsapp}`;
+        const x = el("button", "unschedule", "\u2715");
+        x.type = "button";
+        x.title = `Remove ${a.name} from this night`;
+        x.setAttribute("aria-label", `Remove ${a.name} from this night`);
+        x.addEventListener("click", () => schedule(a, null, artists));
+        chip.append(x);
+        box.append(chip);
+      }
+      row.append(box);
+      return row;
+    }
+
     let grid;
     for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
       if (!grid || d.getDate() <= 7) {
@@ -222,13 +272,36 @@
         el("span", "t-bday", `${bdays.length} birthday${bdays.length === 1 ? "" : "s"}`),
       );
       head.append(tally);
+      if (artists.some((a) => a.scheduledDate === date)) card.classList.add("has-workshop");
       card.append(
         head,
-        nameRow("Favourite", "favourite", favs, (a) => a.name, (a) => `${a.social} · ${a.whatsapp}`),
-        nameRow("Possible", "possible", poss, (a) => a.name, (a) => `${a.social} · ${a.whatsapp}`),
+        workshopRow(date),
+        artistRow("Favourite", "favourite", favs, date),
+        artistRow("Possible", "possible", poss, date),
       );
       card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
       grid.append(card);
+    }
+  }
+
+  // Puts artist `a` on `date` (or takes them off with date = null).
+  // Whoever was on that night before is taken off it.
+  async function schedule(a, date, artists) {
+    const { fs } = await firebase();
+    status.textContent = "Saving…";
+    try {
+      const writes = [];
+      if (date) {
+        artists
+          .filter((x) => x !== a && x.scheduledDate === date)
+          .forEach((x) => writes.push(fs.updateDoc(x._ref, { scheduledDate: fs.deleteField() })));
+      }
+      writes.push(fs.updateDoc(a._ref, { scheduledDate: date || fs.deleteField() }));
+      await Promise.all(writes);
+      await load();
+    } catch (err) {
+      console.error(err);
+      status.textContent = "Couldn't save: " + err.message;
     }
   }
 
