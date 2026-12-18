@@ -4,7 +4,7 @@
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
-const { FIREBASE_SERVICE_ACCOUNT, NTFY_TOPIC, TEST_PUSH } = process.env;
+const { FIREBASE_SERVICE_ACCOUNT, NTFY_TOPIC, NTFY_TOPIC_BFH, TEST_PUSH } = process.env;
 if (!FIREBASE_SERVICE_ACCOUNT || !NTFY_TOPIC) {
   console.error("Missing FIREBASE_SERVICE_ACCOUNT or NTFY_TOPIC secret.");
   process.exit(1);
@@ -24,10 +24,10 @@ const day = (iso) =>
     weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Helsinki",
   });
 
-async function push({ title, message, tags, collection }) {
+async function push({ title, message, tags, collection, topic = NTFY_TOPIC, click = adminLink(collection) }) {
   const res = await fetch("https://ntfy.sh/", {
     method: "POST",
-    body: JSON.stringify({ topic: NTFY_TOPIC, title, message, tags, click: adminLink(collection) }),
+    body: JSON.stringify({ topic, title, message, tags, click }),
   });
   if (!res.ok) throw new Error(`ntfy ${res.status}: ${await res.text()}`);
 }
@@ -101,3 +101,63 @@ for (const [collection, format] of Object.entries(FORMS)) {
   }
 }
 console.log(`Sent ${sent} notification(s).`);
+
+// --- Bachata Factory Helsinki: team members pressing "Send" on team.html -------------------
+// Their answers live in teamAbsences/{token}; team.html rewrites that whole document on every
+// save, so what was already notified is kept in adminMeta/teamNotify ({ sent: { token: ms } }).
+if (NTFY_TOPIC_BFH) {
+  const BFH_CALENDAR = "https://bachatafactoryhelsinki.com/calendar.html";
+  const bfhPush = (p) => push({ ...p, topic: NTFY_TOPIC_BFH, click: BFH_CALENDAR });
+
+  if (TEST_PUSH === "true") {
+    await bfhPush({
+      title: "BFH notifications are on",
+      message: "This is a test. When a team member sends their calendar answers, it will arrive here.",
+    });
+    console.log("BFH test push sent.");
+  }
+
+  const metaRef = db.doc("adminMeta/teamNotify");
+  const meta = await metaRef.get();
+  const known = meta.exists ? meta.get("sent") || {} : null; // null = first run
+  const snap = await db.collection("teamAbsences").get();
+  const sends = snap.docs
+    .map((doc) => ({ token: doc.id, s: doc.get("submitted") }))
+    .filter(({ s }) => s?.at?.toMillis)
+    .map(({ token, s }) => ({ token, s, ms: s.at.toMillis() }))
+    .sort((a, b) => a.ms - b.ms);
+
+  const next = { ...(known || {}) };
+  if (known === null) {
+    // First run: remember what's already there and send one summary instead of a burst.
+    sends.forEach(({ token, ms }) => (next[token] = ms));
+    await bfhPush({
+      title: "BFH team answers",
+      message: `${sends.length} team member(s) had already sent their answers before notifications started. From now on each send arrives here.`,
+    });
+    console.log(`BFH first run: ${sends.length} existing send(s) recorded.`);
+  } else {
+    let bfhSent = 0;
+    for (const { token, s, ms } of sends) {
+      if (next[token] && next[token] >= ms) continue;
+      const dancer = await db.doc(`dancers/${token}`).get();
+      const name = dancer.get("name") || "A team member";
+      const absences = Object.entries(s.absences || {}).sort(([a], [b]) => a.localeCompare(b));
+      const confirmed = [...(s.confirmed || [])].sort();
+      await bfhPush({
+        title: `${name} ${next[token] ? "updated" : "sent"} their team answers`,
+        message: [
+          `Confirmed: ${confirmed.length} Friday${confirmed.length === 1 ? "" : "s"}`,
+          absences.length ? "Absent:" : "No absences",
+          ...absences.map(([d, why]) => `  ${day(d)} – ${why}`),
+        ].join("\n"),
+        tags: ["calendar"],
+      });
+      next[token] = ms;
+      bfhSent++;
+      await metaRef.set({ sent: next }, { merge: true });
+    }
+    console.log(`Sent ${bfhSent} BFH notification(s).`);
+  }
+  if (known === null) await metaRef.set({ sent: next }, { merge: true });
+}

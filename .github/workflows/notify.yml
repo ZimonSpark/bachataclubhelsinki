@@ -36,5 +36,6 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOPIC_BFH: ${{ secrets.NTFY_TOPIC_BFH }}
           TEST_PUSH: ${{ inputs.test }}
         run: node notify.mjs

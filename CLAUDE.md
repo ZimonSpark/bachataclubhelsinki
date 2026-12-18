@@ -16,4 +16,5 @@ Static site on GitHub Pages (repo ZimonSpark/bachataclubhelsinki, domain bachata
   Names come from `clubTeam/{uid}` = { name: "Anna V." }, which the admin page syncs with approved volunteers on every load.
 - **Notifications:** `.github/workflows/notify.yml` runs every ~10 min, reads new applications with the `bch-notifier`
   service account (secret `FIREBASE_SERVICE_ACCOUNT`, Firestore-only role) and pushes them to ntfy (secret `NTFY_TOPIC`).
-  Each sent application gets a `notifiedAt` field. Run it by hand with "Run workflow" (tick "test" for a test push).
+  Each sent application gets a `notifiedAt` field. It also pushes Bachata Factory Helsinki team answers (team.html "Send",
+  `teamAbsences/{token}.submitted`) to a separate topic (secret `NTFY_TOPIC_BFH`), tracked in `adminMeta/teamNotify`. Run it by hand with "Run workflow" (tick "test" for a test push).
