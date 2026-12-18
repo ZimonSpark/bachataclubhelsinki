@@ -175,6 +175,21 @@
     return b;
   }
 
+  // One line per chosen date, with its hours: "Fri, 15 Jan 2027 · all night (17:00–02:00)"
+  function helpDates(v) {
+    const dates = v.availability || [];
+    if (!dates.length) return "none";
+    const box = el("div", "help-dates");
+    dates.forEach((d) => {
+      const h = v.availabilityHours?.[d];
+      const hours = !h || h.length === BCH.hourSlots.length ? "all night (17:00–02:00)" : BCH.formatHours(h);
+      const line = el("div", null, longDate(d) + " · ");
+      line.append(el("span", "hours", hours));
+      box.append(line);
+    });
+    return box;
+  }
+
   function renderVolunteers(docs) {
     const list = $("volunteer-list");
     if (!list) return;
@@ -193,7 +208,7 @@
         ["WhatsApp", whatsapp(v.whatsapp)],
         ["Google account", v.email],
         ["Why / experience", v.why],
-        ["Could usually help", nights(v.availability)],
+        ["Could help", helpDates(v)],
         ["Signed up for shifts", approved ? nights(v.shifts) : ""],
         ["Sent", stamp(v.createdAt)],
       ], v._ref, extra));

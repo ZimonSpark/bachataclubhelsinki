@@ -49,26 +49,53 @@
   // ---------- application form ----------
   function setupApplyForm(user, ref) {
     const form = $("vol-form");
-    const grid = $("date-grid");
+    const grid = $("date-list");
     const errorBox = $("form-error");
     const btn = $("submit-btn");
     const field = (n) => form.querySelector(`[data-field="${n}"]`);
     const val = (n) => (form.elements[n].value || "").trim();
 
     if (!grid.childElementCount) {
+      // One row per club night: a switch for the date, and when it's on, the
+      // hourly slots 17:00–02:00, all ticked by default.
       BCH.clubNights.forEach((n) => {
-        const id = "av-" + n.date;
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.id = id;
-        input.value = n.date;
-        const label = document.createElement("label");
-        label.htmlFor = id;
-        label.innerHTML =
-          `<span class="dow">${BCH.formatDate(n.date, { weekday: "short" })}</span>` +
-          `<span class="day">${BCH.formatDate(n.date, { day: "numeric", month: "short" })}</span>` +
-          (n.note ? `<span class="note">${n.note}</span>` : "");
-        grid.append(input, label);
+        const row = document.createElement("div");
+        row.className = "vol-date";
+        row.dataset.date = n.date;
+        row.innerHTML =
+          `<label class="vol-date-head">` +
+          `<span class="shift-date"><strong>${nightLabel(n)}</strong>` +
+          `<small>Club night #${n.n}${n.note ? " · " + n.note : ""}</small></span>` +
+          `<span class="vol-date-hours" aria-live="polite"></span>` +
+          `<input type="checkbox" class="day-toggle" value="${n.date}" aria-label="I could help on ${nightLabel(n)}">` +
+          `<span class="knob" aria-hidden="true"></span></label>` +
+          `<div class="slots" role="group" aria-label="Hours on ${nightLabel(n)}" hidden>` +
+          BCH.hourSlots.map((h) => {
+            const id = `slot-${n.date}-${h.slice(0, 2)}`;
+            return `<input type="checkbox" id="${id}" value="${h}"><label for="${id}">${h}–${BCH.slotEnd(h)}</label>`;
+          }).join("") +
+          `</div>`;
+        grid.append(row);
+      });
+      const summarise = (row) => {
+        const on = [...row.querySelectorAll(".slots input:checked")].map((i) => i.value);
+        row.querySelector(".vol-date-hours").textContent =
+          !row.querySelector(".day-toggle").checked ? "" : on.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(on);
+      };
+      grid.addEventListener("change", (e) => {
+        const row = e.target.closest(".vol-date");
+        const slots = row.querySelectorAll(".slots input");
+        if (e.target.classList.contains("day-toggle")) {
+          // Turning a date on ticks every hour; turning it off clears them.
+          slots.forEach((s) => (s.checked = e.target.checked));
+          row.querySelector(".slots").hidden = !e.target.checked;
+        } else if (![...slots].some((s) => s.checked)) {
+          // Unticking the last hour turns the date off.
+          row.querySelector(".day-toggle").checked = false;
+          row.querySelector(".slots").hidden = true;
+        }
+        row.classList.toggle("on", row.querySelector(".day-toggle").checked);
+        summarise(row);
       });
       form.addEventListener("input", (e) => {
         e.target.closest("[data-field]")?.classList.remove("invalid");
@@ -80,7 +107,13 @@
     form.onsubmit = async (e) => {
       e.preventDefault();
       errorBox.textContent = "";
-      const availability = [...grid.querySelectorAll("input:checked")].map((i) => i.value);
+      const availability = [...grid.querySelectorAll(".day-toggle:checked")].map((i) => i.value);
+      const availabilityHours = Object.fromEntries(
+        availability.map((d) => [
+          d,
+          [...grid.querySelectorAll(`.vol-date[data-date="${d}"] .slots input:checked`)].map((i) => i.value),
+        ])
+      );
       let ok = true;
       ok &= BCH.setInvalid(field("name"), !val("name"));
       ok &= BCH.setInvalid(field("whatsapp"), !BCH.validPhone(val("whatsapp")));
@@ -102,6 +135,7 @@
           email: user.email,
           why: val("why"),
           availability,
+          availabilityHours,
           status: "pending",
           createdAt: fs.serverTimestamp(),
         });
@@ -132,10 +166,11 @@
     BCH.clubNights.forEach((n) => {
       const row = document.createElement("label");
       row.className = "shift-row";
+      const usualHours = data.availabilityHours?.[n.date];
       const usual = (data.availability || []).includes(n.date);
       row.innerHTML =
         `<span class="shift-date"><strong>${nightLabel(n)}</strong>` +
-        `<small>Club night #${n.n}${n.note ? " · " + n.note : ""}${usual ? " · you said you could usually help" : ""}</small></span>` +
+        `<small>Club night #${n.n}${n.note ? " · " + n.note : ""}${usual ? ` · you said you could help${usualHours ? " " + (usualHours.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(usualHours)) : ""}` : ""}</small></span>` +
         `<input type="checkbox" value="${n.date}"${shifts.has(n.date) ? " checked" : ""}${BCH.isPast(n.date) ? " disabled" : ""}>` +
         `<span class="knob" aria-hidden="true"></span>`;
       box.append(row);

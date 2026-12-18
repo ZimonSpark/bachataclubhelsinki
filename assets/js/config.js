@@ -47,6 +47,21 @@ window.BCH = {
 };
 
 // ---------- shared helpers ----------
+// Volunteer hourly slots, 17:00–02:00 (stored as the slot's start time).
+BCH.hourSlots = ["17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00", "00:00", "01:00"];
+BCH.slotEnd = (start) => `${String((parseInt(start, 10) + 1) % 24).padStart(2, "0")}:00`;
+// ["17:00","18:00","22:00"] -> "17:00–19:00, 22:00–23:00"; all slots -> "17:00–02:00"
+BCH.formatHours = (slots) => {
+  const idx = BCH.hourSlots.map((s) => slots.includes(s));
+  const ranges = [];
+  idx.forEach((on, i) => {
+    if (!on) return;
+    if (i && idx[i - 1]) ranges[ranges.length - 1][1] = i;
+    else ranges.push([i, i]);
+  });
+  return ranges.map(([a, b]) => `${BCH.hourSlots[a]}–${BCH.slotEnd(BCH.hourSlots[b])}`).join(", ");
+};
+
 BCH.parseDate = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);

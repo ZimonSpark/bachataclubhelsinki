@@ -32,6 +32,20 @@ async function push({ title, message, tags, collection }) {
   if (!res.ok) throw new Error(`ntfy ${res.status}: ${await res.text()}`);
 }
 
+// Hourly slots 17:00–02:00, as on the website. ["17:00","18:00"] -> "17:00–19:00"
+const SLOTS = ["17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00", "00:00", "01:00"];
+const end = (s) => `${String((parseInt(s, 10) + 1) % 24).padStart(2, "0")}:00`;
+function hours(slots) {
+  if (!slots || slots.length === SLOTS.length) return "all night";
+  const ranges = [];
+  SLOTS.forEach((s, i) => {
+    if (!slots.includes(s)) return;
+    if (i && slots.includes(SLOTS[i - 1])) ranges[ranges.length - 1][1] = s;
+    else ranges.push([s, s]);
+  });
+  return ranges.map(([a, b]) => `${a}–${end(b)}`).join(", ");
+}
+
 const FORMS = {
   clubBirthdayDances: (d) => ({
     title: "New birthday dance request",
@@ -56,7 +70,8 @@ const FORMS = {
     title: "New volunteer application",
     message: [
       d.name,
-      `Could help: ${d.availability?.length ? d.availability.map(day).join(", ") : "not said"}`,
+      "Could help:",
+      ...(d.availability || []).map((x) => `  ${day(x)} ${hours(d.availabilityHours?.[x])}`),
       `WhatsApp: ${d.whatsapp}`,
       d.why ? `“${d.why}”` : "",
       "Approve on the admin page.",

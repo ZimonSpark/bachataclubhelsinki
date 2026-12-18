@@ -238,6 +238,8 @@
 .admin-cal.hide-artists .cal-row.workshop { display: none; }
 
 /* ---------- Volunteers (admin) ---------- */
+.help-dates { display: grid; gap: 0.2rem; }
+.help-dates .hours { color: var(--accent-2); font-variant-numeric: tabular-nums; }
 .approve {
   font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer;
   padding: 0.2rem 0.7rem; border-radius: 999px; vertical-align: middle;
