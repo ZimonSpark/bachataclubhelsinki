@@ -455,3 +455,7 @@ fieldset.invalid { border-color: var(--danger); }
 @media (max-width: 480px) {
   .eyebrow { letter-spacing: 0.18em; font-size: 0.72rem; }
 }
+
+/* Remuneration box on the artist page (sits between the countdown and the form) */
+.card.remuneration { margin: 1.6rem 0 1.4rem; }
+.card.remuneration .sub { margin: 0; }
