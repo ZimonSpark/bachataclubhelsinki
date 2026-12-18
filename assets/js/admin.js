@@ -554,11 +554,9 @@
       // ✕ to see them again).
       const booked = artists.some((a) => a.scheduledDate === date);
       const tally = el("div", "tally");
-      if (!booked) tally.append(
+      tally.append(
         el("span", "t-fav", `${favs.length} fav`),
         el("span", "t-pos", `${poss.length} possible`),
-      );
-      tally.append(
         el("span", "t-bday", `${bdays.length} birthday${bdays.length === 1 ? "" : "s"}`),
         el("span", "t-vol", (() => { const k = shifts.filter((s) => s.date === date).length; return `${k} shift${k === 1 ? "" : "s"} booked`; })()),
       );
