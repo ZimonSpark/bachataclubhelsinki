@@ -1,0 +1,170 @@
+(() => {
+  const ADMIN_EMAIL = "simon.borali7@gmail.com"; // must match isAdmin() in the Firestore rules
+  const SDK = "https://www.gstatic.com/firebasejs/10.13.2/";
+  const $ = (id) => document.getElementById(id);
+  const status = $("status");
+
+  let fb; // { auth, authMod, db, fs }
+  async function firebase() {
+    if (fb) return fb;
+    const { initializeApp } = await import(SDK + "firebase-app.js");
+    const authMod = await import(SDK + "firebase-auth.js");
+    const fs = await import(SDK + "firebase-firestore.js");
+    const app = initializeApp(BCH.firebase, "bch-admin");
+    fb = { auth: authMod.getAuth(app), authMod, db: fs.getFirestore(app), fs };
+    return fb;
+  }
+
+  // ---------- small helpers ----------
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const longDate = (iso) => BCH.formatDate(iso, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const stamp = (ts) =>
+    ts?.toDate ? ts.toDate().toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";
+
+  function link(href, text) {
+    const a = el("a", null, text);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+  }
+  const whatsapp = (num) => link(`https://wa.me/${BCH.phoneDigits(num)}`, num);
+  function socialLink(v) {
+    const s = v.trim();
+    if (/^https?:\/\//i.test(s)) return link(s, s);
+    if (/^@?[\w.]{2,30}$/.test(s)) return link(`https://instagram.com/${s.replace(/^@/, "")}`, s);
+    return document.createTextNode(s);
+  }
+  function songValue(v) {
+    const m = v.match(/https?:\/\/\S+/);
+    return m ? link(m[0], v) : document.createTextNode(v);
+  }
+
+  // Builds one collapsible application: summary line + definition list.
+  function appCard(title, subtitle, when, rows) {
+    const d = el("details", "app");
+    const s = el("summary");
+    const who = el("span", "who-line", title);
+    if (subtitle) { who.append(" "); who.append(el("small", null, subtitle)); }
+    s.append(who, el("span", "when", when));
+    const dl = el("dl", "details");
+    rows.forEach(([label, value]) => {
+      if (value == null || value === "") return;
+      const dd = el("dd");
+      dd.append(value instanceof Node ? value : document.createTextNode(String(value)));
+      dl.append(el("dt", null, label), dd);
+    });
+    d.append(s, dl);
+    return d;
+  }
+
+  // ---------- render ----------
+  function renderArtists(docs) {
+    const list = $("artist-list");
+    list.replaceChildren();
+    $("artist-count").textContent = docs.length;
+    if (!docs.length) return list.append(el("p", "empty", "No applications yet."));
+
+    docs.forEach((a) => {
+      const chips = el("div", "dates");
+      BCH.clubNights.forEach((n) => {
+        const kind = a.favourite === n.date ? "favourite" : a.possible?.includes(n.date) ? "possible" : "not_possible";
+        const label = BCH.formatDate(n.date, { day: "numeric", month: "short" });
+        chips.append(el("span", `chip ${kind}`, (kind === "favourite" ? "★ " : "") + label));
+      });
+      list.append(appCard(a.name, `★ ${BCH.formatDate(a.favourite)}`, `sent ${stamp(a.createdAt)}`, [
+        ["Dancers / artists", a.name],
+        ["Instagram / social", a.social ? socialLink(a.social) : (a.nickname || "")],
+        ["WhatsApp", whatsapp(a.whatsapp)],
+        ["Favourite date", longDate(a.favourite)],
+        ["Possible", (a.possible || []).map(longDate).join(" · ") || "none"],
+        ["Not possible", (a.notPossible || []).map(longDate).join(" · ") || "none"],
+        ["All dates", chips],
+        ["Description", a.description],
+        ["Sent", stamp(a.createdAt)],
+      ]));
+    });
+  }
+
+  function renderBirthdays(docs) {
+    const list = $("birthday-list");
+    list.replaceChildren();
+    $("birthday-count").textContent = docs.length;
+    if (!docs.length) return list.append(el("p", "empty", "No birthday dance requests yet."));
+
+    docs.forEach((b) => {
+      list.append(appCard(b.birthdayName, `🎂 ${BCH.formatDate(b.date)}`, `sent ${stamp(b.createdAt)}`, [
+        ["Birthday person", b.birthdayName],
+        ["Their WhatsApp", whatsapp(b.birthdayWhatsapp)],
+        ["Club night", longDate(b.date)],
+        ["Song", songValue(b.song)],
+        ["Booked by", b.forSomeoneElse ? b.applicantName : "themselves"],
+        ["Booker's WhatsApp", b.forSomeoneElse ? whatsapp(b.applicantWhatsapp) : ""],
+        ["Sent", stamp(b.createdAt)],
+      ]));
+    });
+  }
+
+  async function load() {
+    const { db, fs } = await firebase();
+    status.textContent = "Loading applications…";
+    const newestFirst = (snap) =>
+      snap.docs.map((d) => d.data()).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+    const [artists, birthdays] = await Promise.all([
+      fs.getDocs(fs.collection(db, "clubArtistApplications")).then(newestFirst),
+      fs.getDocs(fs.collection(db, "clubBirthdayDances")).then(newestFirst),
+    ]);
+    renderArtists(artists);
+    renderBirthdays(birthdays);
+    $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    status.textContent = "";
+    $("data-view").hidden = false;
+  }
+
+  // ---------- auth ----------
+  async function start() {
+    const { auth, authMod } = await firebase();
+    authMod.onAuthStateChanged(auth, async (user) => {
+      $("data-view").hidden = true;
+      if (!user) {
+        status.textContent = "";
+        $("who").textContent = "";
+        $("signout").hidden = true;
+        $("signin-view").hidden = false;
+        return;
+      }
+      $("signin-view").hidden = true;
+      $("who").textContent = user.email;
+      $("signout").hidden = false;
+      if (user.email !== ADMIN_EMAIL) {
+        status.textContent = "This account doesn't have admin access. Sign out and use the club's admin account.";
+        return;
+      }
+      load().catch((err) => {
+        console.error(err);
+        status.textContent = "Couldn't load the applications: " + err.message;
+      });
+    });
+
+    $("signin").addEventListener("click", async () => {
+      $("signin-error").textContent = "";
+      try {
+        await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
+      } catch (err) {
+        $("signin-error").textContent = err.message;
+      }
+    });
+    $("signout").addEventListener("click", () => authMod.signOut(auth));
+    $("refresh").addEventListener("click", () => load().catch((err) => (status.textContent = err.message)));
+  }
+
+  start().catch((err) => {
+    console.error(err);
+    status.textContent = "Couldn't start: " + err.message;
+  });
+})();
