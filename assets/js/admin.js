@@ -110,6 +110,84 @@
     });
   }
 
+  // ---------- calendar (admin-calendar.html) ----------
+  // Every Friday of the season grouped by month; each club night lists the artists
+  // who picked it as Favourite or Possible, plus birthday dances booked for it.
+  function renderCalendar(artists, birthdays) {
+    const root = $("calendar");
+    root.replaceChildren();
+    const pad = (n) => String(n).padStart(2, "0");
+    const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const nights = BCH.clubNights;
+    const nightByDate = Object.fromEntries(nights.map((n) => [n.date, n]));
+    const who = (list, test) => list.filter(test);
+
+    const first = BCH.parseDate(nights[0].date);
+    const last = BCH.parseDate(nights[nights.length - 1].date);
+    const start = new Date(first.getFullYear(), first.getMonth(), 1);
+    const end = new Date(last.getFullYear(), last.getMonth() + 1, 0);
+    while (start.getDay() !== 5) start.setDate(start.getDate() + 1);
+
+    function nameRow(label, kind, people, nameOf, detailOf) {
+      const row = el("div", `cal-row ${kind}`);
+      row.append(el("span", "cal-row-label", label));
+      const names = el("div", "names");
+      if (!people.length) names.append(el("span", "none", "nobody yet"));
+      people.forEach((p) => {
+        const chip = el("span", `name ${kind}`, nameOf(p));
+        chip.title = detailOf(p);
+        names.append(chip);
+      });
+      row.append(names);
+      return row;
+    }
+
+    let grid;
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
+      if (!grid || d.getDate() <= 7) {
+        const month = el("section", "cal-month");
+        month.append(el("h2", "cal-title", d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })));
+        grid = el("div", "cal-nights");
+        month.append(grid);
+        root.append(month);
+      }
+      const date = iso(d);
+      const night = nightByDate[date];
+      const head = el("div", "night-head");
+      const num = el("div", "fri-date");
+      num.append(el("span", "dnum", String(d.getDate())), el("span", "dname", "Fri"));
+      head.append(num);
+
+      if (!night) {
+        const card = el("div", "night no-party");
+        head.append(el("div", "night-info", "No club night"));
+        card.append(head);
+        grid.append(card);
+        continue;
+      }
+
+      const favs = who(artists, (a) => a.favourite === date);
+      const poss = who(artists, (a) => a.possible?.includes(date));
+      const bdays = who(birthdays, (b) => b.date === date);
+      const card = el("div", "night party" + (favs.length ? " has-fav" : ""));
+      const info = el("div", "night-info", `Club night #${night.n}`);
+      if (night.note) info.append(el("small", null, night.note));
+      head.append(info);
+      const tally = el("div", "tally");
+      tally.append(el("span", "t-fav", `${favs.length} fav`), el("span", "t-pos", `${poss.length} possible`));
+      head.append(tally);
+      card.append(
+        head,
+        nameRow("Favourite", "favourite", favs, (a) => a.name, (a) => `${a.social} · ${a.whatsapp}`),
+        nameRow("Possible", "possible", poss, (a) => a.name, (a) => `${a.social} · ${a.whatsapp}`),
+      );
+      if (bdays.length) {
+        card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
+      }
+      grid.append(card);
+    }
+  }
+
   async function load() {
     const { db, fs } = await firebase();
     status.textContent = "Loading applications…";
@@ -119,8 +197,11 @@
       fs.getDocs(fs.collection(db, "clubArtistApplications")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubBirthdayDances")).then(newestFirst),
     ]);
-    renderArtists(artists);
-    renderBirthdays(birthdays);
+    if ($("artist-list")) {
+      renderArtists(artists);
+      renderBirthdays(birthdays);
+    }
+    if ($("calendar")) renderCalendar(artists, birthdays);
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;
