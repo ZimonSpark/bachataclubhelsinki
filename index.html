@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bachata Club Helsinki</title>
+  <meta name="description" content="Bachata Club Helsinki – social dancing, classes and events in Helsinki.">
+  <style>
+    :root {
+      --bg: #1a0f14;
+      --accent: #e8445a;
+      --accent-2: #f7a541;
+      --text: #fbeff2;
+      --muted: #c9aab3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(232, 68, 90, 0.35), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(247, 165, 65, 0.25), transparent 50%),
+        var(--bg);
+    }
+    .tag {
+      font-size: 0.85rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      line-height: 1.05;
+      font-weight: 800;
+    }
+    h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    p {
+      max-width: 34rem;
+      margin-top: 1.5rem;
+      font-size: 1.15rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .badge {
+      margin-top: 2.5rem;
+      padding: 0.6rem 1.2rem;
+      border: 1px solid rgba(251, 239, 242, 0.25);
+      border-radius: 999px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    footer {
+      position: fixed;
+      bottom: 1rem;
+      font-size: 0.8rem;
+      color: rgba(201, 170, 179, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="tag">Helsinki · Social Dance</div>
+  <h1>Bachata Club <span>Helsinki</span></h1>
+  <p>Classes, socials and good vibes. Our new website is on its way — see you on the dance floor! 💃🕺</p>
+  <div class="badge">✅ bachataclubhelsinki.org is live</div>
+  <footer>&copy; 2026 Bachata Club Helsinki</footer>
+</body>
+</html>
