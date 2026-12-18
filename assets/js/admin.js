@@ -203,7 +203,8 @@
 
   const roleLabel = (id) => BCH.shiftRoles.find((r) => r.id === id)?.label || id;
   const shiftText = (s) => `${roleLabel(s.role)} ${s.start}–${BCH.slotEnd(s.start)}`;
-  const shiftOrder = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
+  const nightHour = (start) => { const h = +start.slice(0, 2); return h < 12 ? h + 24 : h; };
+  const shiftOrder = (a, b) => a.date.localeCompare(b.date) || nightHour(a.start) - nightHour(b.start) || a.role.localeCompare(b.role);
 
   function renderVolunteers(docs, shifts = []) {
     const list = $("volunteer-list");
@@ -229,39 +230,18 @@
     });
   }
 
-  // Booked volunteer shifts on one night; the admin can remove one with ✕.
+  // Booked volunteer shifts on one night, in time order (changes happen in the
+  // Volunteer shifts tab).
   function shiftRow(date, list, fullName) {
     const row = el("div", "cal-row volunteer");
     row.append(el("span", "cal-row-label", "Volunteers"));
-    const names = el("div", "names");
+    const names = el("div", "names shift-list");
     if (!list.length) names.append(el("span", "none", "no shifts booked"));
     list.forEach((s) => {
       const v = fullName[s.uid];
-      const chip = el("span", "name volunteer", `${v ? v.name : s.name} · ${shiftText(s)}`);
+      const chip = el("span", "name volunteer");
+      chip.append(el("span", "when", `${s.start}–${BCH.slotEnd(s.start)}`), ` ${roleLabel(s.role)} · ${v ? v.name : s.name}`);
       chip.title = v ? `${v.whatsapp}` : "";
-      const x = el("button", "unschedule", "\u2715");
-      x.type = "button";
-      x.title = `Remove ${s.name} from ${shiftText(s)}`;
-      x.setAttribute("aria-label", x.title);
-      x.addEventListener("click", async () => {
-        if (!x.classList.contains("armed")) {
-          x.classList.add("armed");
-          x.textContent = "Remove?";
-          setTimeout(() => { x.classList.remove("armed"); x.textContent = "\u2715"; }, 4000);
-          return;
-        }
-        try {
-          const { db, fs } = await firebase();
-          const batch = fs.writeBatch(db);
-          batch.delete(s._ref);
-          batch.delete(fs.doc(db, "clubShiftLocks", `${s.date}_${s.uid}`));
-          await batch.commit();
-          await load();
-        } catch (err) {
-          status.textContent = "Couldn't remove the shift: " + err.message;
-        }
-      });
-      chip.append(x);
       names.append(chip);
     });
     row.append(names);
@@ -272,8 +252,11 @@
   // Same layout as the volunteers' booking board. Tapping a shift opens/closes it;
   // tapping a job name opens/closes all its shifts that night. Saved per night in
   // clubShiftConfig/{date}.open; with no saved setup only the Door shifts are open.
-  function renderShiftSetup(shifts, config) {
+  let selectedShift = null; // shift id whose panel is open, kept across reloads
+  function renderShiftSetup(shifts, config, volunteers = []) {
     const root = $("shift-setup");
+    const team = volunteers.filter((v) => v.status === "approved").sort((a, b) => a.name.localeCompare(b.name));
+    const person = Object.fromEntries(volunteers.map((v) => [v._ref.id, v]));
     root.replaceChildren();
     const pad = (n) => String(n).padStart(2, "0");
     const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -290,10 +273,103 @@
         await fs.setDoc(fs.doc(db, "clubShiftConfig", date), { open: [...new Set(open)].sort() });
         config[date] = [...new Set(open)];
         status.textContent = "";
-        renderShiftSetup(shifts, config);
+        renderShiftSetup(shifts, config, volunteers);
       } catch (err) {
         status.textContent = "Couldn't save: " + err.message;
       }
+    }
+
+    // Assign: shift + lock in one batch. The lock (one per volunteer per night) can't
+    // be overwritten, so someone who already has a shift that night is refused.
+    async function assign(date, role, start, v) {
+      status.textContent = "Saving…";
+      try {
+        const { db, fs } = await firebase();
+        const id = BCH.shiftId(date, role, start);
+        const uid = v._ref.id;
+        const batch = fs.writeBatch(db);
+        batch.set(fs.doc(db, "clubShifts", id), {
+          date, role, start, uid, name: v.name.trim().split(/\s+/)[0], createdAt: fs.serverTimestamp(), assigned: true,
+        });
+        batch.set(fs.doc(db, "clubShiftLocks", `${date}_${uid}`), { shiftId: id, uid, date });
+        await batch.commit();
+        await load();
+      } catch (err) {
+        status.textContent = "Couldn't assign the shift: " + err.message;
+      }
+    }
+    async function unassign(s) {
+      status.textContent = "Saving…";
+      try {
+        const { db, fs } = await firebase();
+        const batch = fs.writeBatch(db);
+        batch.delete(s._ref);
+        batch.delete(fs.doc(db, "clubShiftLocks", `${s.date}_${s.uid}`));
+        await batch.commit();
+        await load();
+      } catch (err) {
+        status.textContent = "Couldn't remove the volunteer: " + err.message;
+      }
+    }
+
+    // Panel under a night's shifts for the selected shift: open/close, assign, remove.
+    function shiftPanel(date, role, st, isOpen, open) {
+      const key = BCH.shiftKey(role.id, st);
+      const b = booked[BCH.shiftId(date, role.id, st)];
+      const panel = el("div", "shift-panel");
+      const top = el("div", "panel-top");
+      top.append(el("strong", null, `${role.label} ${st}–${BCH.slotEnd(st)}`), el("span", "panel-state", isOpen ? "Open for booking" : "Closed for booking"));
+      const done = el("button", "panel-close", "Done");
+      done.type = "button";
+      done.addEventListener("click", () => { selectedShift = null; renderShiftSetup(shifts, config, volunteers); });
+      top.append(done);
+      panel.append(top);
+
+      const actions = el("div", "panel-actions");
+      const toggle = el("button", "btn small ghost", isOpen ? "Close this shift" : "Open this shift");
+      toggle.type = "button";
+      toggle.addEventListener("click", () => save(date, isOpen ? open.filter((k) => k !== key) : [...open, key]));
+      actions.append(toggle);
+
+      if (b) {
+        const v = person[b.uid];
+        const who = el("span", "panel-who", `Booked by ${v ? v.name : b.name}` + (b.assigned ? " (assigned by you)" : ""));
+        const rm = el("button", "btn small danger", "Remove from shift");
+        rm.type = "button";
+        rm.addEventListener("click", () => {
+          if (!rm.classList.contains("armed")) {
+            rm.classList.add("armed");
+            rm.textContent = `Tap again to remove ${b.name}`;
+            setTimeout(() => { rm.classList.remove("armed"); rm.textContent = "Remove from shift"; }, 4000);
+            return;
+          }
+          unassign(b);
+        });
+        actions.append(who, rm);
+      } else if (!team.length) {
+        actions.append(el("span", "panel-who", "No approved volunteers yet."));
+      } else {
+        const busy = Object.fromEntries(shifts.filter((x) => x.date === date).map((x) => [x.uid, x]));
+        const pick = el("select", "panel-pick");
+        pick.append(new Option("Assign a volunteer…", ""));
+        team.forEach((v) => {
+          const has = busy[v._ref.id];
+          const o = new Option(has ? `${v.name} (has ${shiftText(has)})` : v.name, v._ref.id);
+          o.disabled = !!has;
+          pick.append(o);
+        });
+        const go = el("button", "btn small", "Assign");
+        go.type = "button";
+        go.addEventListener("click", () => {
+          const v = team.find((x) => x._ref.id === pick.value);
+          if (v) assign(date, role.id, st, v);
+          else pick.focus();
+        });
+        actions.append(pick, go);
+      }
+      panel.append(actions);
+      if (!isOpen && !b) panel.append(el("p", "panel-note", "You can assign someone even while the shift is closed."));
+      return panel;
     }
 
     const first = BCH.parseDate(nights[0].date);
@@ -342,15 +418,21 @@
           const key = BCH.shiftKey(role.id, st);
           const isOpen = open.includes(key);
           const b = booked[BCH.shiftId(date, role.id, st)];
-          const btn = el("button", "shift " + (isOpen ? "is-open" : "is-closed") + (b ? " has-booking" : ""));
+          const id = BCH.shiftId(date, role.id, st);
+          const btn = el("button", "shift " + (isOpen ? "is-open" : "is-closed") + (b ? " has-booking" : "") + (selectedShift === id ? " selected" : ""));
           btn.type = "button";
           btn.append(el("span", "t", `${st}–${BCH.slotEnd(st)}`), el("span", "who", b ? b.name : isOpen ? "Open" : "Closed"));
-          btn.title = (isOpen ? "Open: tap to close" : "Closed: tap to open") + (b ? ` · booked by ${b.name}` : "");
-          btn.addEventListener("click", () => save(date, isOpen ? open.filter((k) => k !== key) : [...open, key]));
+          btn.title = (isOpen ? "Open" : "Closed") + (b ? ` · booked by ${b.name}` : "") + " · tap for options";
+          btn.addEventListener("click", () => {
+            selectedShift = selectedShift === id ? null : id;
+            renderShiftSetup(shifts, config, volunteers);
+          });
           slots.append(btn);
         });
         line.append(label, slots);
         card.append(line);
+        const sel = role.starts.find((st) => BCH.shiftId(date, role.id, st) === selectedShift);
+        if (sel) card.append(shiftPanel(date, role, sel, open.includes(BCH.shiftKey(role.id, sel)), open));
       });
       month.append(card);
     }
@@ -528,7 +610,7 @@
       renderVolunteers(volunteers, shifts);
     }
     if ($("calendar")) renderCalendar(artists, birthdays, volunteers, shifts);
-    if ($("shift-setup")) renderShiftSetup(shifts, shiftConfig);
+    if ($("shift-setup")) renderShiftSetup(shifts, shiftConfig, volunteers);
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;

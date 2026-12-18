@@ -11,7 +11,7 @@ Static site on GitHub Pages (repo ZimonSpark/bachataclubhelsinki, domain bachata
 - After changing CSS/JS, bump the `?v=N` tag on the asset links in every HTML page so visitors get the new files.
 - **Volunteers:** apply/log in with Google; `clubVolunteers/{uid}` (status pending → approved by admin). Approved volunteers book 1-hour shifts
   (`BCH.shiftRoles` in config.js, mirrored by `shiftTemplate()` in the rules): `clubShifts/{date_role_HH}` + `clubShiftLocks/{date_uid}`
-  written in one batch = one volunteer per shift, one shift per volunteer per night; self-cancel until 48 h before. Admin opens/closes shifts per night in admin-shifts.html (`clubShiftConfig/{date}.open`; default: only Door open).
+  written in one batch = one volunteer per shift, one shift per volunteer per night; self-cancel until 48 h before. Admin opens/closes shifts, assigns and removes volunteers per night in admin-shifts.html (lock docs are never updated, so assigning also respects one-per-night) (`clubShiftConfig/{date}.open`; default: only Door open).
 - **Notifications:** `.github/workflows/notify.yml` runs every ~10 min, reads new applications with the `bch-notifier`
   service account (secret `FIREBASE_SERVICE_ACCOUNT`, Firestore-only role) and pushes them to ntfy (secret `NTFY_TOPIC`).
   Each sent application gets a `notifiedAt` field. Run it by hand with "Run workflow" (tick "test" for a test push).
