@@ -44,22 +44,6 @@ window.BCH = {
     appId: "1:34439146513:web:7d892160b957b96c4995b0",
   },
 
-  // Phone notification for each new application, via the free ntfy app
-  // (subscribe to this topic in the app). Messages carry no personal data.
-  ntfyTopic: "bch-apps-41d5a311a71ce4fb",
-};
-
-// Sends a push notification; never blocks or breaks the form if it fails.
-BCH.notify = (title, message, collection) => {
-  if (!BCH.ntfyTopic) return;
-  const body = JSON.stringify({
-    topic: BCH.ntfyTopic,
-    title,
-    message,
-    click: `https://console.firebase.google.com/project/bachata-factory-helsinki/firestore/databases/-default-/data/~2F${collection}`,
-  });
-  // No Content-Type header: keeps it a "simple" request (no CORS preflight).
-  fetch("https://ntfy.sh/", { method: "POST", body, keepalive: true }).catch(() => {});
 };
 
 // ---------- shared helpers ----------
@@ -117,12 +101,8 @@ BCH.submit = async (type, data) => {
       // One birthday dance per person: the document ID is their number.
       // Creating it again is refused by the database rules.
       await fs.setDoc(fs.doc(db, "clubBirthdayDances", data.birthdayWhatsappDigits), doc);
-      BCH.notify("🎂 New birthday dance request",
-        `For ${BCH.formatDate(data.date)}. Tap to open the requests in Firebase.`, "clubBirthdayDances");
     } else {
       await fs.addDoc(fs.collection(db, "clubArtistApplications"), doc);
-      BCH.notify("💃 New artist workshop application",
-        `Favourite date: ${BCH.formatDate(data.favourite)}. Tap to open the applications in Firebase.`, "clubArtistApplications");
     }
     return {};
   } catch (err) {

@@ -1,16 +1,31 @@
+/* Colours from a photo taken inside the club – see DESIGN.md */
 :root {
-  --bg: #160d0b;
-  --surface: rgba(255, 255, 255, 0.05);
-  --surface-2: rgba(255, 255, 255, 0.09);
-  --border: rgba(251, 239, 242, 0.16);
-  --accent: #f2441c;
-  --accent-2: #ff8a5c;
+  --night: #0b0304;
+  --maroon: #3a080c;
+  --wine: #551218;
+  --neon: #ff2a3a;
+  --neon-core: #fff1f1;
+  --suit: #f15257;
+  --violet: #835cab;
+  --skin: #aa7863;
+
+  --bg: var(--night);
+  --surface: rgba(58, 8, 12, 0.38);
+  --surface-2: rgba(85, 18, 24, 0.5);
+  --border: rgba(255, 82, 96, 0.2);
+  --accent: var(--neon);
+  --accent-2: #ff8f97;
   --ok: #4cc38a;
   --no: #8a7a80;
-  --text: #fbeff2;
-  --muted: #c9aab3;
-  --danger: #ff6b7d;
+  --text: #fff1f1;
+  --muted: #cfa9ab;
+  --danger: #ff7b88;
   --radius: 14px;
+
+  /* Neon helpers */
+  --glow-text: 0 0 2px #fff, 0 0 8px rgba(255, 42, 58, 0.9), 0 0 22px rgba(255, 42, 58, 0.7), 0 0 48px rgba(255, 42, 58, 0.45);
+  --glow-box: 0 0 0 1px rgba(255, 42, 58, 0.6), 0 0 14px rgba(255, 42, 58, 0.45), 0 0 40px rgba(255, 42, 58, 0.2);
+  --glow-logo: drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px rgba(255, 42, 58, 0.95)) drop-shadow(0 0 18px rgba(255, 42, 58, 0.7)) drop-shadow(0 0 40px rgba(255, 42, 58, 0.45));
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -19,15 +34,20 @@ body {
   min-height: 100vh;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
-  line-height: 1.5;
+  line-height: 1.55;
   background:
-    radial-gradient(circle at 15% 10%, rgba(242, 68, 28, 0.28), transparent 45%),
-    radial-gradient(circle at 85% 90%, rgba(255, 138, 92, 0.18), transparent 45%),
-    var(--bg);
+    /* red ceiling light */
+    radial-gradient(ellipse 90% 45% at 50% -8%, rgba(255, 42, 58, 0.32), transparent 70%),
+    /* maroon haze */
+    radial-gradient(ellipse 70% 60% at 85% 35%, rgba(85, 18, 24, 0.55), transparent 70%),
+    /* faint violet stage light */
+    radial-gradient(circle at 4% 70%, rgba(131, 92, 171, 0.14), transparent 35%),
+    var(--night);
   background-attachment: fixed;
 }
 
 a { color: var(--accent-2); }
+::selection { background: var(--neon); color: #fff; }
 
 /* ---------- Header ---------- */
 .site-header {
@@ -36,22 +56,34 @@ a { color: var(--accent-2); }
   gap: 0.75rem 1.5rem;
   align-items: center;
   justify-content: space-between;
-  max-width: 960px;
+  max-width: 1100px;
   margin: 0 auto;
-  padding: 1.25rem 1.25rem;
+  padding: 1.1rem 1.25rem;
+  position: relative;
 }
-.brand img { display: block; height: 40px; width: auto; }
+/* LED strip like the ones on the club ceiling */
+.site-header::after {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon) 20%, var(--neon) 80%, transparent);
+  box-shadow: 0 0 8px rgba(255, 42, 58, 0.8), 0 0 22px rgba(255, 42, 58, 0.4);
+  opacity: 0.75;
+}
+.brand img { display: block; height: 42px; width: auto; filter: var(--glow-logo); }
 .brand {
   font-weight: 800;
   font-size: 1.15rem;
   color: var(--text);
   text-decoration: none;
 }
-.brand span, .grad {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Neon words in headlines */
+.brand span, .grad, .neon {
+  color: var(--neon-core);
+  text-shadow: var(--glow-text);
 }
 .site-header nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
 .site-header nav a {
@@ -96,11 +128,17 @@ form { margin-top: 1.75rem; display: grid; gap: 1.25rem; }
   background: var(--surface);
   border-radius: var(--radius);
   padding: 1.25rem;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
+.card:focus-within { border-color: rgba(255, 42, 58, 0.55); box-shadow: 0 0 24px rgba(255, 42, 58, 0.12); }
 fieldset.card { min-width: 0; }
 .card legend, .card .legend {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent-2);
   padding: 0 0.4rem;
   margin-left: -0.4rem;
 }
@@ -118,17 +156,17 @@ fieldset.card { min-width: 0; }
   width: 100%;
   font: inherit;
   color: var(--text);
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(11, 3, 4, 0.6);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.7rem 0.85rem;
 }
 .field textarea { min-height: 5.5rem; resize: vertical; }
-.field input::placeholder, .field textarea::placeholder { color: rgba(201, 170, 179, 0.55); }
+.field input::placeholder, .field textarea::placeholder { color: rgba(207, 169, 171, 0.45); }
 .field input:focus, .field textarea:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  border-color: transparent;
+  outline: none;
+  border-color: var(--neon);
+  box-shadow: var(--glow-box);
 }
 .hint { font-size: 0.85rem; color: var(--muted); }
 .error-msg { font-size: 0.85rem; color: var(--danger); display: none; }
@@ -155,8 +193,10 @@ fieldset.invalid { border-color: var(--danger); }
   font-weight: 600;
 }
 .toggle input:checked + label {
-  border-color: var(--accent);
-  background: rgba(242, 68, 28, 0.18);
+  border-color: var(--neon);
+  background: rgba(255, 42, 58, 0.14);
+  box-shadow: var(--glow-box);
+  color: var(--neon-core);
 }
 .toggle input:focus-visible + label { outline: 2px solid var(--accent-2); }
 
@@ -180,10 +220,14 @@ fieldset.invalid { border-color: var(--danger); }
 .date-grid .dow { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .date-grid .day { font-size: 1.05rem; font-weight: 700; }
 .date-grid .note { font-size: 0.72rem; color: var(--accent-2); }
+.date-grid label { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.date-grid label:hover { border-color: rgba(255, 42, 58, 0.5); }
 .date-grid input:checked + label {
-  border-color: var(--accent);
-  background: linear-gradient(135deg, rgba(242, 68, 28, 0.35), rgba(255, 138, 92, 0.25));
+  border-color: var(--neon);
+  background: rgba(255, 42, 58, 0.16);
+  box-shadow: var(--glow-box);
 }
+.date-grid input:checked + label .day { color: var(--neon-core); text-shadow: var(--glow-text); }
 .date-grid input:focus-visible + label { outline: 2px solid var(--accent-2); }
 .date-grid input:disabled + label { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
 
@@ -214,7 +258,7 @@ fieldset.invalid { border-color: var(--danger); }
 }
 .seg label:first-of-type { border-left: 0; }
 .seg input:focus-visible + label { outline: 2px solid var(--accent-2); outline-offset: -2px; }
-.seg input[value="favourite"]:checked + label { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; }
+.seg input[value="favourite"]:checked + label { background: var(--suit); color: #fff; box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.25), 0 0 16px rgba(255, 42, 58, 0.7); }
 .seg input[value="possible"]:checked + label { background: rgba(76, 195, 138, 0.25); color: var(--ok); }
 .seg input[value="not_possible"]:checked + label { background: rgba(138, 122, 128, 0.3); color: var(--text); }
 
@@ -240,19 +284,20 @@ fieldset.invalid { border-color: var(--danger); }
   gap: 1rem 1.5rem;
   padding: 1rem 1.25rem;
   border-radius: var(--radius);
-  border: 1px solid rgba(242, 68, 28, 0.45);
-  background: rgba(242, 68, 28, 0.1);
+  border: 1px solid rgba(255, 42, 58, 0.55);
+  background: rgba(58, 8, 12, 0.55);
+  box-shadow: 0 0 30px rgba(255, 42, 58, 0.15), inset 0 0 30px rgba(255, 42, 58, 0.08);
 }
 .countdown .label { font-size: 0.9rem; color: var(--muted); }
 .countdown .label strong { display: block; color: var(--text); font-size: 1rem; }
 .countdown .units { display: flex; gap: 0.75rem; }
 .countdown .unit { text-align: center; min-width: 3.2rem; }
-.countdown .num { display: block; font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.countdown .num { display: block; font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--neon-core); text-shadow: var(--glow-text); }
 .countdown .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 
 /* ---------- Consent, buttons, messages ---------- */
 .consent { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.9rem; color: var(--muted); }
-.consent input { margin-top: 0.25rem; accent-color: var(--accent); width: 1.05rem; height: 1.05rem; flex: none; }
+.consent input { margin-top: 0.25rem; accent-color: var(--neon); width: 1.05rem; height: 1.05rem; flex: none; }
 .consent.invalid { color: var(--danger); }
 
 .btn {
@@ -266,10 +311,22 @@ fieldset.invalid { border-color: var(--danger); }
   padding: 0.9rem 1.8rem;
   cursor: pointer;
   text-decoration: none;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--suit);
+  box-shadow: 0 0 18px rgba(255, 42, 58, 0.45), 0 0 50px rgba(255, 42, 58, 0.2);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.btn:disabled { opacity: 0.6; cursor: progress; }
-.btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 0 24px rgba(255, 42, 58, 0.7), 0 0 70px rgba(255, 42, 58, 0.3); }
+.btn:focus-visible { outline: 2px solid var(--neon-core); outline-offset: 3px; }
+.btn:disabled { opacity: 0.6; cursor: progress; transform: none; }
+/* Neon tube outline */
+.btn.ghost {
+  background: rgba(11, 3, 4, 0.4);
+  border: 1.5px solid var(--neon);
+  color: var(--neon-core);
+  text-shadow: 0 0 8px rgba(255, 42, 58, 0.8);
+  box-shadow: 0 0 10px rgba(255, 42, 58, 0.5), inset 0 0 10px rgba(255, 42, 58, 0.3);
+}
+.btn.ghost:hover { box-shadow: 0 0 16px rgba(255, 42, 58, 0.8), inset 0 0 14px rgba(255, 42, 58, 0.45); }
 
 .form-error { color: var(--danger); font-size: 0.92rem; min-height: 1.2em; }
 
@@ -288,4 +345,79 @@ fieldset.invalid { border-color: var(--danger); }
   font-size: 0.8rem;
   color: rgba(201, 170, 179, 0.6);
   padding: 2rem 1rem;
+}
+
+/* ---------- Neon sign + spotlight (home page hero) ---------- */
+.hero {
+  position: relative;
+  min-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3rem 1.25rem 5rem;
+  overflow: hidden;
+}
+/* spotlight on the dance floor */
+.hero::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -18vh;
+  width: min(900px, 120vw);
+  height: 45vh;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(255, 226, 214, 0.16), rgba(255, 120, 110, 0.06) 45%, transparent 70%);
+  pointer-events: none;
+}
+/* diagonal LED strips, like the ceiling pipes */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(-14deg, transparent 49.6%, rgba(255, 42, 58, 0.55) 50%, transparent 50.4%) 0 -38vh / 100% 100% no-repeat,
+    linear-gradient(-9deg, transparent 49.7%, rgba(255, 42, 58, 0.3) 50%, transparent 50.3%) 0 -30vh / 100% 100% no-repeat;
+  filter: blur(0.6px) drop-shadow(0 0 6px rgba(255, 42, 58, 0.9));
+  opacity: 0.7;
+  pointer-events: none;
+}
+.hero > * { position: relative; z-index: 1; }
+.neon-sign {
+  width: min(620px, 86vw);
+  height: auto;
+  filter: var(--glow-logo);
+  animation: flicker 7s infinite;
+}
+.eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  margin-bottom: 1.75rem;
+}
+.hero p.tagline {
+  max-width: 34rem;
+  margin-top: 2rem;
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+.hero .actions {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  justify-content: center;
+}
+@keyframes flicker {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+  20%, 24%, 55% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-sign { animation: none; }
+  .btn, .night-card, .media-item img { transition: none; }
+}
+@media (max-width: 480px) {
+  .eyebrow { letter-spacing: 0.18em; font-size: 0.72rem; }
 }
