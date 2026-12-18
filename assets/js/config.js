@@ -58,6 +58,23 @@ BCH.shiftRoles = [
 ];
 // A volunteer can cancel their own shift until this many hours before 17:00 on the night.
 BCH.shiftCancelHours = 48;
+// Volunteer perks, unlocked by hours volunteered (each past shift = 1 hour).
+BCH.perks = [
+  { hours: 2, label: "Sticker" },
+  { hours: 5, label: "Branded water bottle" },
+  { hours: 10, label: "Branded hoodie" },
+];
+// Name shown to the rest of the team: first name + last initial ("Anna V.").
+BCH.teamName = (full) => {
+  const p = String(full).trim().split(/\s+/);
+  return (p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0]).slice(0, 60);
+};
+// When a shift is over (Helsinki time; hours after midnight belong to the next day).
+BCH.shiftEnd = (date, start) => {
+  const h = +start.slice(0, 2);
+  const t = new Date(`${date}T${start}:00+02:00`).getTime();
+  return t + (h < 12 ? 24 : 0) * 3600e3 + 3600e3;
+};
 // Shifts the admin has opened on a night (clubShiftConfig/{date}.open, keys "role_HH").
 // Until the admin changes a night, only the Door shifts are open.
 BCH.shiftKey = (role, start) => `${role}_${start.slice(0, 2)}`;

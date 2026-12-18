@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex">
   <meta name="description" content="Bachata Club Helsinki volunteer area.">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
-  <link rel="stylesheet" href="assets/css/site.css?v=26">
-  <link rel="stylesheet" href="assets/css/volunteers.css?v=26">
+  <link rel="stylesheet" href="assets/css/site.css?v=27">
+  <link rel="stylesheet" href="assets/css/volunteers.css?v=27">
 </head>
 <body data-page="team">
   <header class="site-header">
@@ -54,17 +54,28 @@
         <p class="lead">Welcome to the team, <strong id="vol-name"></strong>!</p>
         <p class="hint">Signed in as <strong data-email></strong> · <button type="button" class="linklike" data-signout>sign out</button></p>
       </div>
-      <div class="card">
+      <div class="vol-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-shifts" aria-controls="panel-shifts" aria-selected="true">Shifts</button>
+        <button type="button" role="tab" id="tab-perks" aria-controls="panel-perks" aria-selected="false">Perks</button>
+      </div>
+      <div class="card" id="panel-shifts" role="tabpanel" aria-labelledby="tab-shifts">
         <h2 class="card-title">Your shifts</h2>
         <p class="sub">Tap a free shift to book it. Each shift is one hour and one volunteer, and you can book one shift per
           club night. Tap your own shift to cancel it, until 48 hours before the night.</p>
         <div id="shifts" class="vol-dates shift-board"></div>
         <p id="shift-status" class="hint shift-status" aria-live="polite"></p>
       </div>
+      <div class="card" id="panel-perks" role="tabpanel" aria-labelledby="tab-perks" hidden>
+        <h2 class="card-title">Perks</h2>
+        <p class="sub">Every hour you volunteer fills your bar. Cross a line and that perk is yours. Bright bars are hours
+          already done; the faint part is shifts you've booked.</p>
+        <div id="perk-board" class="perk-board"></div>
+        <p id="perk-status" class="hint perk-status" aria-live="polite"></p>
+      </div>
     </section>
   </main>
 
-  <script src="assets/js/config.js?v=26"></script>
-  <script src="assets/js/volunteers.js?v=26"></script>
+  <script src="assets/js/config.js?v=27"></script>
+  <script src="assets/js/volunteers.js?v=27"></script>
 </body>
 </html>

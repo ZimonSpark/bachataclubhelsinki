@@ -591,6 +591,20 @@
     }
   }
 
+  // clubTeam/{uid} = { name } for every approved volunteer (what volunteers see on the
+  // Perks tab). Brought in line on every admin load: new approvals added, deleted or
+  // renamed volunteers fixed.
+  async function syncTeam(volunteers) {
+    const { db, fs } = await firebase();
+    const snap = await fs.getDocs(fs.collection(db, "clubTeam"));
+    const have = Object.fromEntries(snap.docs.map((d) => [d.id, d.data().name]));
+    const want = Object.fromEntries(volunteers.filter((v) => v.status === "approved").map((v) => [v._ref.id, BCH.teamName(v.name)]));
+    const writes = [];
+    for (const [uid, name] of Object.entries(want)) if (have[uid] !== name) writes.push(fs.setDoc(fs.doc(db, "clubTeam", uid), { name }));
+    for (const uid of Object.keys(have)) if (!(uid in want)) writes.push(fs.deleteDoc(fs.doc(db, "clubTeam", uid)));
+    await Promise.all(writes);
+  }
+
   async function load() {
     const { db, fs } = await firebase();
     status.textContent = "Loading applications…";
@@ -603,6 +617,7 @@
       fs.getDocs(fs.collection(db, "clubShifts")).then((snap) => snap.docs.map((d) => ({ ...d.data(), _id: d.id, _ref: d.ref }))),
       fs.getDocs(fs.collection(db, "clubShiftConfig")).then((snap) => Object.fromEntries(snap.docs.map((d) => [d.id, d.data().open || []]))),
     ]);
+    syncTeam(volunteers).catch((err) => console.error("team sync", err));
     if ($("artist-list")) {
       renderArtists(artists);
       renderBirthdays(birthdays);

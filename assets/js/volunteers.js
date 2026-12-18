@@ -118,6 +118,7 @@
     const roleLabel = Object.fromEntries(BCH.shiftRoles.map((r) => [r.id, r.label]));
     const slotText = (s) => `${s}–${BCH.slotEnd(s)}`;
     let shifts = {}; // shiftId -> data
+    let team = {}; // uid -> display name (clubTeam)
     let config = {}; // date -> open shift keys (see BCH.shiftOpen)
     let armed = null; // shiftId waiting for a second tap to cancel
     let busy = false;
@@ -227,9 +228,61 @@
         }
         month.append(card);
       }
+      renderPerks();
       note.textContent = mine.length
         ? `You have ${mine.length} shift${mine.length === 1 ? "" : "s"} booked. You can cancel until ${BCH.shiftCancelHours} hours before the night.`
         : "You haven't booked any shifts yet.";
+    }
+
+    // Perks tab: one row per team member, a bar of hours volunteered (bright = done,
+    // faint = booked and still to come) crossing a line at each perk.
+    function renderPerks() {
+      const box = $("perk-board");
+      if (!box) return;
+      const now = Date.now();
+      const people = {};
+      for (const [uid, name] of Object.entries(team)) people[uid] = { uid, name, done: 0, booked: 0 };
+      for (const s of Object.values(shifts)) {
+        if (!people[s.uid] && s.uid !== user.uid) continue; // only the current team
+        const p = (people[s.uid] ||= { uid: s.uid, name: s.name, done: 0, booked: 0 });
+        if (BCH.shiftEnd(s.date, s.start) <= now) p.done++; else p.booked++;
+      }
+      if (people[user.uid]) people[user.uid].name = BCH.teamName(data.name);
+      else people[user.uid] = { uid: user.uid, name: BCH.teamName(data.name), done: 0, booked: 0 };
+      const list = Object.values(people).sort((a, b) => b.done - a.done || b.booked - a.booked || a.name.localeCompare(b.name));
+      const top = BCH.perks[BCH.perks.length - 1].hours;
+      const scale = Math.max(top + 2, ...list.map((p) => p.done + p.booked));
+      const pct = (h) => `${(Math.min(h, scale) / scale) * 100}%`;
+
+      box.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "perk-row perk-head";
+      head.innerHTML = `<span class="perk-name"></span><div class="perk-track">${BCH.perks
+        .map((k) => `<span class="perk-mark" style="left:${pct(k.hours)}"><b>${k.hours} h</b>${escapeHtml(k.label)}</span>`)
+        .join("")}</div>`;
+      box.append(head);
+      list.forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "perk-row" + (p.uid === user.uid ? " me" : "");
+        const got = BCH.perks.filter((k) => p.done >= k.hours).length;
+        row.title = `${p.name}: ${p.done} h done` + (p.booked ? `, ${p.booked} h booked` : "");
+        row.innerHTML =
+          `<span class="perk-name">${escapeHtml(p.name)}${p.uid === user.uid ? " <small>(you)</small>" : ""}</span>` +
+          `<div class="perk-track">` +
+          BCH.perks.map((k) => `<span class="perk-line${p.done >= k.hours ? " reached" : ""}" style="left:${pct(k.hours)}"></span>`).join("") +
+          `<span class="perk-bar planned" style="width:${pct(p.done + p.booked)}"></span>` +
+          `<span class="perk-bar done" style="width:${pct(p.done)}"></span>` +
+          `<span class="perk-hours">${p.done} h</span>` +
+          `</div>`;
+        row.dataset.perks = got;
+        box.append(row);
+      });
+      const me = people[user.uid];
+      const next = BCH.perks.find((k) => me.done < k.hours);
+      const got = BCH.perks.filter((k) => me.done >= k.hours).map((k) => k.label);
+      $("perk-status").textContent =
+        (got.length ? `You've earned: ${got.join(", ")}. ` : "") +
+        (next ? `${next.hours - me.done} more hour${next.hours - me.done === 1 ? "" : "s"} to your ${next.label.toLowerCase()}.` : "You've unlocked every perk. Thank you!");
     }
 
     board.onclick = async (e) => {
@@ -307,11 +360,30 @@
           note.textContent = "Couldn't load the shifts: " + err.message;
         }
       );
-      unsubscribe = () => { stopConfig(); stopShifts(); };
+      const stopTeam = fs.onSnapshot(
+        fs.collection(db, "clubTeam"),
+        (snap) => {
+          team = Object.fromEntries(snap.docs.map((doc) => [doc.id, doc.data().name]));
+          renderPerks();
+        },
+        (err) => console.error(err)
+      );
+      unsubscribe = () => { stopConfig(); stopShifts(); stopTeam(); };
     });
     render();
     show("team", true);
   }
+
+  // Shifts / Perks tabs in the volunteer area.
+  document.querySelectorAll('.vol-tabs [role="tab"]').forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll('.vol-tabs [role="tab"]').forEach((t) => {
+        const on = t === tab;
+        t.setAttribute("aria-selected", on);
+        $(t.getAttribute("aria-controls")).hidden = !on;
+      });
+    });
+  });
 
   const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
