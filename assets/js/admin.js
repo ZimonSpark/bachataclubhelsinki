@@ -124,6 +124,13 @@
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;
+    // Opened from a notification (admin.html#artists / #birthdays): jump to that section.
+    const target = location.hash && document.querySelector(location.hash + ".group");
+    if (target && !load.scrolled) {
+      load.scrolled = true;
+      target.open = true;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   // ---------- auth ----------

@@ -13,8 +13,9 @@ if (!FIREBASE_SERVICE_ACCOUNT || !NTFY_TOPIC) {
 initializeApp({ credential: cert(JSON.parse(FIREBASE_SERVICE_ACCOUNT)) });
 const db = getFirestore();
 
-const consoleLink = (collection) =>
-  `https://console.firebase.google.com/project/bachata-factory-helsinki/firestore/databases/-default-/data/~2F${collection}`;
+// Tapping a notification opens the club's admin page at the right section.
+const adminLink = (collection) =>
+  `https://bachataclubhelsinki.org/admin.html#${collection === "clubBirthdayDances" ? "birthdays" : "artists"}`;
 
 const day = (iso) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -24,7 +25,7 @@ const day = (iso) =>
 async function push({ title, message, tags, collection }) {
   const res = await fetch("https://ntfy.sh/", {
     method: "POST",
-    body: JSON.stringify({ topic: NTFY_TOPIC, title, message, tags, click: consoleLink(collection) }),
+    body: JSON.stringify({ topic: NTFY_TOPIC, title, message, tags, click: adminLink(collection) }),
   });
   if (!res.ok) throw new Error(`ntfy ${res.status}: ${await res.text()}`);
 }
