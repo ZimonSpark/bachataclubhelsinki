@@ -156,7 +156,7 @@
   padding: 0.7rem 0.85rem 0.85rem; display: grid; gap: 0.6rem;
 }
 .night-shifts.booked { border-color: var(--ok); box-shadow: 0 0 14px rgba(76, 195, 138, 0.25); }
-.night-shifts.closed { opacity: 0.55; }
+.night-shifts.is-closed { opacity: 0.55; }
 .night-shifts-head { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: 0.9rem; align-items: center; }
 .night-shifts-head .dnum { color: var(--neon-core); text-shadow: var(--glow-text); }
 .my-shift { font-size: 0.82rem; color: var(--muted); text-align: right; }
@@ -198,3 +198,4 @@
   .shift { padding: 0.4rem 0.15rem; }
   .shift .t { font-size: 0.76rem; white-space: nowrap; letter-spacing: -0.01em; }
 }
+.no-shifts { color: var(--muted); font-size: 0.9rem; font-style: italic; }

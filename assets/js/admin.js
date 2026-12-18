@@ -268,6 +268,94 @@
     return row;
   }
 
+  // ---------- volunteer shift setup (admin-shifts.html) ----------
+  // Same layout as the volunteers' booking board. Tapping a shift opens/closes it;
+  // tapping a job name opens/closes all its shifts that night. Saved per night in
+  // clubShiftConfig/{date}.open; with no saved setup only the Door shifts are open.
+  function renderShiftSetup(shifts, config) {
+    const root = $("shift-setup");
+    root.replaceChildren();
+    const pad = (n) => String(n).padStart(2, "0");
+    const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const nights = BCH.clubNights;
+    const byDate = Object.fromEntries(nights.map((n) => [n.date, n]));
+    const booked = Object.fromEntries(shifts.map((s) => [s._id, s]));
+    const openList = (date) =>
+      config[date] ? [...config[date]] : BCH.shiftRoles.flatMap((r) => r.starts.filter((st) => r.id === "door").map((st) => BCH.shiftKey(r.id, st)));
+
+    async function save(date, open) {
+      status.textContent = "Saving…";
+      try {
+        const { db, fs } = await firebase();
+        await fs.setDoc(fs.doc(db, "clubShiftConfig", date), { open: [...new Set(open)].sort() });
+        config[date] = [...new Set(open)];
+        status.textContent = "";
+        renderShiftSetup(shifts, config);
+      } catch (err) {
+        status.textContent = "Couldn't save: " + err.message;
+      }
+    }
+
+    const first = BCH.parseDate(nights[0].date);
+    const last = BCH.parseDate(nights[nights.length - 1].date);
+    const start = new Date(first.getFullYear(), first.getMonth(), 1);
+    const end = new Date(last.getFullYear(), last.getMonth() + 1, 0);
+    while (start.getDay() !== 5) start.setDate(start.getDate() + 1);
+    let month;
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
+      if (!month || d.getDate() <= 7) {
+        month = el("div", "cal-month");
+        month.append(el("div", "cal-title", d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })));
+        root.append(month);
+      }
+      const date = iso(d);
+      const n = byDate[date];
+      const dayBox = el("span", "fri-date");
+      dayBox.append(el("span", "dnum", String(d.getDate())), el("span", "dname", "Fri"));
+      if (!n) {
+        const row = el("div", "fri-row no-party");
+        row.append(dayBox, el("div", "fri-info", "No club night"));
+        month.append(row);
+        continue;
+      }
+      const open = openList(date);
+      const card = el("div", "night-shifts setup");
+      const head = el("div", "night-shifts-head");
+      const info = el("span", "fri-info", `Club night #${n.n}`);
+      if (n.note) info.append(el("small", null, n.note));
+      const count = BCH.shiftRoles.reduce((k, r) => k + r.starts.filter((st) => open.includes(BCH.shiftKey(r.id, st))).length, 0);
+      const nBooked = shifts.filter((s) => s.date === date).length;
+      head.append(dayBox, info, el("span", "my-shift", `${count} open · ${nBooked} booked`));
+      card.append(head);
+
+      BCH.shiftRoles.forEach((role) => {
+        const line = el("div", "role-line");
+        const keys = role.starts.map((st) => BCH.shiftKey(role.id, st));
+        const allOpen = keys.every((k) => open.includes(k));
+        const label = el("button", "role-label role-toggle" + (allOpen ? " on" : ""), role.label);
+        label.type = "button";
+        label.title = allOpen ? `Close all ${role.label} shifts on this night` : `Open all ${role.label} shifts on this night`;
+        label.addEventListener("click", () =>
+          save(date, allOpen ? open.filter((k) => !keys.includes(k)) : [...open, ...keys]));
+        const slots = el("div", "role-slots");
+        role.starts.forEach((st) => {
+          const key = BCH.shiftKey(role.id, st);
+          const isOpen = open.includes(key);
+          const b = booked[BCH.shiftId(date, role.id, st)];
+          const btn = el("button", "shift " + (isOpen ? "is-open" : "is-closed") + (b ? " has-booking" : ""));
+          btn.type = "button";
+          btn.append(el("span", "t", `${st}–${BCH.slotEnd(st)}`), el("span", "who", b ? b.name : isOpen ? "Open" : "Closed"));
+          btn.title = (isOpen ? "Open: tap to close" : "Closed: tap to open") + (b ? ` · booked by ${b.name}` : "");
+          btn.addEventListener("click", () => save(date, isOpen ? open.filter((k) => k !== key) : [...open, key]));
+          slots.append(btn);
+        });
+        line.append(label, slots);
+        card.append(line);
+      });
+      month.append(card);
+    }
+  }
+
   // ---------- calendar (admin-calendar.html) ----------
   // Every Friday of the season grouped by month; each club night lists the artists
   // who picked it as Favourite or Possible, plus birthday dances booked for it.
@@ -427,11 +515,12 @@
     status.textContent = "Loading applications…";
     const newestFirst = (snap) =>
       snap.docs.map((d) => ({ ...d.data(), _ref: d.ref })).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
-    const [artists, birthdays, volunteers, shifts] = await Promise.all([
+    const [artists, birthdays, volunteers, shifts, shiftConfig] = await Promise.all([
       fs.getDocs(fs.collection(db, "clubArtistApplications")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubBirthdayDances")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubVolunteers")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubShifts")).then((snap) => snap.docs.map((d) => ({ ...d.data(), _id: d.id, _ref: d.ref }))),
+      fs.getDocs(fs.collection(db, "clubShiftConfig")).then((snap) => Object.fromEntries(snap.docs.map((d) => [d.id, d.data().open || []]))),
     ]);
     if ($("artist-list")) {
       renderArtists(artists);
@@ -439,6 +528,7 @@
       renderVolunteers(volunteers, shifts);
     }
     if ($("calendar")) renderCalendar(artists, birthdays, volunteers, shifts);
+    if ($("shift-setup")) renderShiftSetup(shifts, shiftConfig);
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;

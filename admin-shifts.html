@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin volunteer shifts – Bachata Club Helsinki</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/css/site.css?v=22">
+  <link rel="stylesheet" href="assets/css/volunteers.css?v=22">
+  <link rel="stylesheet" href="assets/css/admin.css?v=22">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><img src="assets/img/logo-white.png" alt="Bachata Club Helsinki" width="137" height="40"></a>
+    <nav>
+      <span id="who" class="who"></span>
+      <button id="signout" class="linklike" hidden>Sign out</button>
+    </nav>
+  </header>
+
+  <main class="page page--admin">
+    <h1><span class="neon">Admin</span></h1>
+    <nav class="admin-tabs" aria-label="Admin pages">
+      <a href="admin.html">Applications</a>
+      <a href="admin-calendar.html">Calendar</a>
+      <a href="admin-shifts.html" aria-current="page">Volunteer shifts</a>
+    </nav>
+
+    <section id="signin-view" class="card signin" hidden>
+      <p>Sign in with the club's admin Google account to see the applications.</p>
+      <button id="signin" class="btn">Sign in with Google</button>
+      <p id="signin-error" class="form-error"></p>
+    </section>
+
+    <p id="status" class="admin-status">Loading…</p>
+
+    <div id="data-view" hidden>
+      <div class="toolbar">
+        <button id="refresh" class="btn ghost small">Refresh</button>
+        <span id="updated" class="hint"></span>
+      </div>
+      <p class="hint setup-help">Tap a shift to open or close it for volunteers. Tap a job name to open or close all of
+        its shifts that night. Only open shifts can be booked.</p>
+      <div class="shift-legend">
+        <span><i class="sw sw-open"></i>Open</span><span><i class="sw sw-closed"></i>Closed</span><span><i class="sw sw-booked"></i>Booked</span>
+      </div>
+      <div id="shift-setup" class="vol-dates shift-board"></div>
+    </div>
+  </main>
+
+  <script src="assets/js/config.js?v=22"></script>
+  <script src="assets/js/admin.js?v=22"></script>
+</body>
+</html>

@@ -54,9 +54,15 @@ BCH.shiftRoles = [
   { id: "setup", label: "Setup", starts: ["17:00", "18:00"] },
   { id: "door", label: "Door", starts: ["19:00", "20:00", "21:00", "22:00", "23:00", "00:00", "01:00"] },
   { id: "admin", label: "Admin", starts: ["20:00", "21:00", "22:00", "23:00"] },
+  { id: "cleanup", label: "Cleanup", starts: ["01:00", "02:00"] },
 ];
 // A volunteer can cancel their own shift until this many hours before 17:00 on the night.
 BCH.shiftCancelHours = 48;
+// Shifts the admin has opened on a night (clubShiftConfig/{date}.open, keys "role_HH").
+// Until the admin changes a night, only the Door shifts are open.
+BCH.shiftKey = (role, start) => `${role}_${start.slice(0, 2)}`;
+BCH.shiftOpen = (config, date, role, start) =>
+  config && config[date] ? config[date].includes(BCH.shiftKey(role, start)) : role === "door";
 BCH.shiftId = (date, role, start) => `${date}_${role}_${start.slice(0, 2)}`;
 // Last moment a volunteer may cancel: 48 h before 17:00 Helsinki time on the night.
 BCH.shiftCancelDeadline = (date) => new Date(`${date}T17:00:00+02:00`).getTime() - BCH.shiftCancelHours * 3600e3;

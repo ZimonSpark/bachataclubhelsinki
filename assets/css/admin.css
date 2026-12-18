@@ -260,3 +260,25 @@
 .admin-cal.hide-volunteers .t-vol { display: none; }
 .name.volunteer { display: inline-flex; align-items: center; gap: 0.3rem; }
 .unschedule.armed { color: #fff; background: var(--suit); font-weight: 700; }
+
+/* ---------- Volunteer shift setup (admin-shifts.html) ---------- */
+.setup-help { margin: 0 0 0.6rem; }
+.shift-legend { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--muted); margin-bottom: 1rem; }
+.shift-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.shift-legend .sw { width: 0.9rem; height: 0.9rem; border-radius: 4px; display: inline-block; }
+.sw.sw-open { background: rgba(76, 195, 138, 0.35); border: 1px solid var(--ok); }
+.sw.sw-closed { background: rgba(138, 122, 128, 0.12); border: 1px dashed rgba(138, 122, 128, 0.5); }
+.sw.sw-booked { background: rgba(76, 195, 138, 0.35); border: 2px solid var(--neon-core); }
+.night-shifts.setup .shift.is-open { background: rgba(76, 195, 138, 0.25); border-color: rgba(76, 195, 138, 0.8); }
+.night-shifts.setup .shift.is-open .who { color: var(--ok); }
+.night-shifts.setup .shift.is-closed { background: rgba(138, 122, 128, 0.08); border-style: dashed; color: var(--muted); }
+.night-shifts.setup .shift.has-booking { outline: 2px solid var(--neon-core); outline-offset: -2px; }
+.night-shifts.setup .shift.has-booking .who { color: var(--text); font-weight: 700; }
+.night-shifts.setup .shift:hover { box-shadow: 0 0 10px rgba(255, 42, 58, 0.35); }
+.role-toggle {
+  font: inherit; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+  background: none; border: 0; padding: 0.55rem 0 0; text-align: left; cursor: pointer; color: var(--muted);
+  text-decoration: underline dotted;
+}
+.role-toggle.on { color: var(--ok); }
+.role-toggle:hover { color: var(--text); }

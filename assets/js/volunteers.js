@@ -118,6 +118,7 @@
     const roleLabel = Object.fromEntries(BCH.shiftRoles.map((r) => [r.id, r.label]));
     const slotText = (s) => `${s}–${BCH.slotEnd(s)}`;
     let shifts = {}; // shiftId -> data
+    let config = {}; // date -> open shift keys (see BCH.shiftOpen)
     let armed = null; // shiftId waiting for a second tap to cancel
     let busy = false;
 
@@ -158,7 +159,7 @@
         const myId = myNight[date];
         const closed = bookingClosed(date);
         const card = document.createElement("div");
-        card.className = "night-shifts" + (myId ? " booked" : "") + (closed ? " closed" : "");
+        card.className = "night-shifts" + (myId ? " booked" : "") + (closed ? " is-closed" : "");
         const head = document.createElement("div");
         head.className = "night-shifts-head";
         head.innerHTML =
@@ -171,13 +172,18 @@
           }</span>`;
         card.append(head);
 
+        let shown = 0;
         BCH.shiftRoles.forEach((role) => {
+          // Only shifts the admin opened, plus any already booked.
+          const starts = role.starts.filter((s) => BCH.shiftOpen(config, date, role.id, s) || shifts[BCH.shiftId(date, role.id, s)]);
+          if (!starts.length) return;
+          shown += starts.length;
           const line = document.createElement("div");
           line.className = "role-line";
           line.innerHTML = `<span class="role-label">${role.label}</span>`;
           const slots = document.createElement("div");
           slots.className = "role-slots";
-          role.starts.forEach((s) => {
+          starts.forEach((s) => {
             const id = BCH.shiftId(date, role.id, s);
             const taken = shifts[id];
             const b = document.createElement("button");
@@ -213,6 +219,12 @@
           line.append(slots);
           card.append(line);
         });
+        if (!shown) {
+          const empty = document.createElement("p");
+          empty.className = "no-shifts";
+          empty.textContent = "No shifts open yet for this night.";
+          card.append(empty);
+        }
         month.append(card);
       }
       note.textContent = mine.length
@@ -272,10 +284,19 @@
       busy = false;
     };
 
-    // Live updates: shifts booked by others appear straight away.
+    // Live updates: shifts booked by others, and shifts the admin opens or
+    // closes, appear straight away.
     firebase().then(({ db, fs }) => {
       if (unsubscribe) unsubscribe();
-      unsubscribe = fs.onSnapshot(
+      const stopConfig = fs.onSnapshot(
+        fs.collection(db, "clubShiftConfig"),
+        (snap) => {
+          config = Object.fromEntries(snap.docs.map((doc) => [doc.id, doc.data().open || []]));
+          render();
+        },
+        (err) => console.error(err)
+      );
+      const stopShifts = fs.onSnapshot(
         fs.collection(db, "clubShifts"),
         (snap) => {
           shifts = Object.fromEntries(snap.docs.map((doc) => [doc.id, doc.data()]));
@@ -286,6 +307,7 @@
           note.textContent = "Couldn't load the shifts: " + err.message;
         }
       );
+      unsubscribe = () => { stopConfig(); stopShifts(); };
     });
     render();
     show("team", true);
