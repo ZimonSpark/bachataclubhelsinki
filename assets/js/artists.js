@@ -116,7 +116,7 @@
   function validate() {
     let ok = true;
     ok &= BCH.setInvalid(field("name"), !val("name"));
-    ok &= BCH.setInvalid(field("nickname"), !val("nickname"));
+    ok &= BCH.setInvalid(field("social"), !val("social"));
     ok &= BCH.setInvalid(field("whatsapp"), !BCH.validPhone(val("whatsapp")));
     ok &= validateDates();
     ok &= BCH.setInvalid(field("consent"), !form.consent.checked);
@@ -137,7 +137,7 @@
     const a = answers();
     const data = {
       name: val("name"),
-      nickname: val("nickname"),
+      social: val("social"),
       whatsapp: val("whatsapp"),
       description: val("description"),
       favourite: a.find((x) => x.choice === "favourite").date,
