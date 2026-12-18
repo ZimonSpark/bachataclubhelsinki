@@ -15,7 +15,9 @@ const db = getFirestore();
 
 // Tapping a notification opens the club's admin page at the right section.
 const adminLink = (collection) =>
-  `https://bachataclubhelsinki.org/admin.html#${collection === "clubBirthdayDances" ? "birthdays" : "artists"}`;
+  `https://bachataclubhelsinki.org/admin.html#${
+    { clubBirthdayDances: "birthdays", clubArtistApplications: "artists", clubVolunteers: "volunteers" }[collection]
+  }`;
 
 const day = (iso) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -48,6 +50,16 @@ const FORMS = {
       `Possible: ${d.possible.length ? d.possible.map(day).join(", ") : "none"}`,
       `WhatsApp: ${d.whatsapp}`,
       d.description ? `“${d.description}”` : "",
+    ].filter(Boolean).join("\n"),
+  }),
+  clubVolunteers: (d) => ({
+    title: "New volunteer application",
+    message: [
+      d.name,
+      `Could help: ${d.availability?.length ? d.availability.map(day).join(", ") : "not said"}`,
+      `WhatsApp: ${d.whatsapp}`,
+      d.why ? `“${d.why}”` : "",
+      "Approve on the admin page.",
     ].filter(Boolean).join("\n"),
   }),
 };

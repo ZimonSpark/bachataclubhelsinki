@@ -1,0 +1,61 @@
+/* ---------- Volunteers: landing ---------- */
+.vol-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-top: 2rem; }
+.vol-choice {
+  display: grid; gap: 1rem; justify-items: center; text-align: center;
+  padding: 2rem 1.5rem; text-decoration: none; color: var(--text);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.vol-choice:hover, .vol-choice:focus-visible { border-color: rgba(255, 42, 58, 0.6); box-shadow: var(--glow-box); }
+.vol-choice-title {
+  font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.85rem;
+  color: var(--neon-core); text-shadow: var(--glow-text);
+}
+
+/* ---------- Sign-in & messages ---------- */
+.signin-card { margin-top: 1.5rem; display: grid; gap: 1rem; justify-items: center; text-align: center; padding: 2rem 1.25rem; }
+.google-btn { display: inline-flex; align-items: center; gap: 0.6rem; }
+.vol-status { margin-top: 1.25rem; color: var(--muted); }
+.vol-status:empty { display: none; }
+.vol-status a, .vol-msg a:not(.btn) { color: var(--accent-2); }
+.vol-msg { margin-top: 1.5rem; display: grid; gap: 0.9rem; justify-items: start; }
+.vol-msg h2 { font-size: 1.25rem; }
+.vol-msg p { color: var(--muted); }
+.linklike {
+  font: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--accent-2); text-decoration: underline;
+}
+.signed-as { margin-bottom: 0.25rem; }
+.success a { color: var(--accent-2); }
+
+/* Multi-select date chips reuse the birthday chips */
+.date-grid.multi input:checked + label .dow { color: var(--neon-core); }
+
+/* ---------- Volunteer area ---------- */
+.team-head { margin: 1rem 0 1.25rem; display: grid; gap: 0.3rem; }
+.card-title { font-size: 1.15rem; margin-bottom: 0.25rem; }
+.shifts { display: grid; gap: 0.5rem; margin-top: 1rem; }
+.shift-row {
+  position: relative;
+  display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center;
+  padding: 0.7rem 0.85rem; border-radius: 10px; cursor: pointer;
+  background: rgba(11, 3, 4, 0.45); border: 1px solid var(--border);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.shift-row:hover { border-color: rgba(255, 42, 58, 0.5); }
+.shift-row:has(input:checked) { border-color: var(--neon); box-shadow: 0 0 14px rgba(255, 42, 58, 0.3); }
+.shift-row:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+.shift-date small { display: block; color: var(--muted); font-size: 0.82rem; }
+.shift-row input { position: absolute; opacity: 0; pointer-events: none; }
+.shift-row .knob {
+  position: relative; width: 2.8rem; height: 1.55rem; border-radius: 999px;
+  background: rgba(138, 122, 128, 0.3); border: 1px solid rgba(138, 122, 128, 0.5);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.shift-row .knob::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+  background: var(--muted); transition: transform 0.15s ease, background 0.15s ease;
+}
+.shift-row input:checked + .knob { background: var(--suit); border-color: var(--suit); box-shadow: 0 0 12px rgba(255, 42, 58, 0.6); }
+.shift-row input:checked + .knob::after { transform: translateX(1.25rem); background: #fff; }
+.shift-row input:focus-visible + .knob { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.shift-status { margin-top: 0.9rem; min-height: 1.2em; }

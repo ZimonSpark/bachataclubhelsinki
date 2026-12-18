@@ -87,12 +87,13 @@
     return b;
   }
 
-  function appCard(title, subtitle, when, rows, ref) {
+  function appCard(title, subtitle, when, rows, ref, extra) {
     const d = el("details", "app");
     const s = el("summary");
     const who = el("span", "who-line", title);
     if (subtitle) { who.append(" "); who.append(el("small", null, subtitle)); }
     s.append(who, el("span", "when", when));
+    if (extra) { who.append(" "); who.append(extra); }
     if (ref) s.append(deleteButton(`the application from ${title}`, ref));
     const dl = el("dl", "details");
     rows.forEach(([label, value]) => {
@@ -154,10 +155,55 @@
     });
   }
 
+  function approveButton(v) {
+    const b = el("button", "approve", "Approve");
+    b.type = "button";
+    b.title = `Approve ${v.name}: they can then log in to the volunteer area`;
+    b.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      b.disabled = true;
+      try {
+        const { fs } = await firebase();
+        await fs.updateDoc(v._ref, { status: "approved", approvedAt: fs.serverTimestamp() });
+        await load();
+      } catch (err) {
+        b.disabled = false;
+        status.textContent = "Couldn't approve: " + err.message;
+      }
+    });
+    return b;
+  }
+
+  function renderVolunteers(docs) {
+    const list = $("volunteer-list");
+    if (!list) return;
+    list.replaceChildren();
+    const pending = docs.filter((v) => v.status !== "approved");
+    $("volunteer-count").textContent = docs.length;
+    $("volunteer-pending").textContent = pending.length ? `${pending.length} to approve` : "";
+    if (!docs.length) return list.append(el("p", "empty", "No volunteer applications yet."));
+    // Pending first, then the team.
+    [...pending, ...docs.filter((v) => v.status === "approved")].forEach((v) => {
+      const approved = v.status === "approved";
+      const extra = approved ? el("span", "pill approved", "On the team") : approveButton(v);
+      const nights = (list) => (list || []).map(longDate).join(" · ") || "none";
+      list.append(appCard(v.name, "", `sent ${stamp(v.createdAt)}`, [
+        ["Status", approved ? `On the team (approved ${stamp(v.approvedAt)})` : "Waiting for approval"],
+        ["WhatsApp", whatsapp(v.whatsapp)],
+        ["Google account", v.email],
+        ["Why / experience", v.why],
+        ["Could usually help", nights(v.availability)],
+        ["Signed up for shifts", approved ? nights(v.shifts) : ""],
+        ["Sent", stamp(v.createdAt)],
+      ], v._ref, extra));
+    });
+  }
+
   // ---------- calendar (admin-calendar.html) ----------
   // Every Friday of the season grouped by month; each club night lists the artists
   // who picked it as Favourite or Possible, plus birthday dances booked for it.
-  function renderCalendar(artists, birthdays) {
+  function renderCalendar(artists, birthdays, volunteers = []) {
     const root = $("calendar");
     root.replaceChildren();
     const pad = (n) => String(n).padStart(2, "0");
@@ -270,6 +316,7 @@
         el("span", "t-fav", `${favs.length} fav`),
         el("span", "t-pos", `${poss.length} possible`),
         el("span", "t-bday", `${bdays.length} birthday${bdays.length === 1 ? "" : "s"}`),
+        el("span", "t-vol", `${volunteers.filter((v) => v.status === "approved" && v.shifts?.includes(date)).length} volunteers`),
       );
       head.append(tally);
       if (artists.some((a) => a.scheduledDate === date)) card.classList.add("has-workshop");
@@ -280,6 +327,8 @@
         artistRow("Possible", "possible", poss, date),
       );
       card.append(nameRow("Birthday", "birthday", bdays, (b) => b.birthdayName, (b) => `Song: ${b.song}`));
+      const team = volunteers.filter((v) => v.status === "approved" && v.shifts?.includes(date));
+      card.append(nameRow("Volunteers", "volunteer", team, (v) => v.name, (v) => v.whatsapp));
       grid.append(card);
     }
   }
@@ -310,15 +359,17 @@
     status.textContent = "Loading applications…";
     const newestFirst = (snap) =>
       snap.docs.map((d) => ({ ...d.data(), _ref: d.ref })).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
-    const [artists, birthdays] = await Promise.all([
+    const [artists, birthdays, volunteers] = await Promise.all([
       fs.getDocs(fs.collection(db, "clubArtistApplications")).then(newestFirst),
       fs.getDocs(fs.collection(db, "clubBirthdayDances")).then(newestFirst),
+      fs.getDocs(fs.collection(db, "clubVolunteers")).then(newestFirst),
     ]);
     if ($("artist-list")) {
       renderArtists(artists);
       renderBirthdays(birthdays);
+      renderVolunteers(volunteers);
     }
-    if ($("calendar")) renderCalendar(artists, birthdays);
+    if ($("calendar")) renderCalendar(artists, birthdays, volunteers);
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;

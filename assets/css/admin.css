@@ -236,3 +236,23 @@
 .unschedule:hover { color: #fff; background: rgba(255, 42, 58, 0.35); }
 .night.has-workshop { border-color: var(--neon); box-shadow: 0 0 20px rgba(255, 42, 58, 0.35); }
 .admin-cal.hide-artists .cal-row.workshop { display: none; }
+
+/* ---------- Volunteers (admin) ---------- */
+.approve {
+  font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer;
+  padding: 0.2rem 0.7rem; border-radius: 999px; vertical-align: middle;
+  color: #fff; background: rgba(76, 195, 138, 0.3); border: 1px solid rgba(76, 195, 138, 0.8);
+}
+.approve:hover { background: rgba(76, 195, 138, 0.5); box-shadow: 0 0 10px rgba(76, 195, 138, 0.6); }
+.approve:disabled { opacity: 0.5; cursor: wait; }
+.pill { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; vertical-align: middle; }
+.pill.approved { color: var(--ok); border: 1px solid rgba(76, 195, 138, 0.5); }
+.pending-note { margin-left: auto; font-size: 0.8rem; font-weight: 700; color: var(--accent-2); }
+.pending-note:empty { display: none; }
+.pending-note:not(:empty) + .badge { margin-left: 0.5rem; }
+
+.name.volunteer { background: rgba(255, 241, 241, 0.08); color: var(--text); border: 1px solid rgba(255, 241, 241, 0.3); }
+.t-vol { color: var(--text); opacity: 0.8; }
+.cal-switch.volunteers input:checked + .knob { background: #c9b8b9; border-color: #c9b8b9; box-shadow: 0 0 10px rgba(255, 241, 241, 0.4); }
+.admin-cal.hide-volunteers .cal-row.volunteer,
+.admin-cal.hide-volunteers .t-vol { display: none; }
