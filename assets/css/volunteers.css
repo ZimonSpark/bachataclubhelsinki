@@ -97,12 +97,15 @@
 .slots input { position: absolute; opacity: 0; pointer-events: none; }
 .slots label {
   text-align: center; font-size: 0.85rem; font-variant-numeric: tabular-nums;
-  padding: 0.4rem 0.3rem; border-radius: 8px; cursor: pointer;
-  color: var(--muted); border: 1px solid var(--border); text-decoration: line-through;
+  padding: 0.45rem 0.3rem; border-radius: 8px; cursor: pointer;
+  color: var(--text); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
+.slots label:hover { border-color: rgba(76, 195, 138, 0.6); }
 .slots input:checked + label {
-  color: var(--text); text-decoration: none;
-  background: rgba(255, 42, 58, 0.16); border-color: rgba(255, 42, 58, 0.6);
+  color: #fff; font-weight: 700;
+  background: rgba(76, 195, 138, 0.35); border-color: var(--ok);
+  box-shadow: 0 0 12px rgba(76, 195, 138, 0.55);
 }
 .slots input:focus-visible + label { outline: 2px solid var(--accent-2); }
 

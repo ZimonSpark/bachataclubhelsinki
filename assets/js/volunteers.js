@@ -109,19 +109,16 @@
       const summarise = (row) => {
         const on = [...row.querySelectorAll(".slots input:checked")].map((i) => i.value);
         row.querySelector(".vol-date-hours").textContent =
-          !row.querySelector(".day-toggle").checked ? "" : on.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(on);
+          !row.querySelector(".day-toggle").checked ? "" : !on.length || on.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(on);
       };
       grid.addEventListener("change", (e) => {
         const row = e.target.closest(".vol-date");
         const slots = row.querySelectorAll(".slots input");
         if (e.target.classList.contains("day-toggle")) {
-          // Turning a date on ticks every hour; turning it off clears them.
-          slots.forEach((s) => (s.checked = e.target.checked));
+          // Turning a date on shows the hours with none selected (= the whole night);
+          // tapping an hour selects it. Turning the date off clears them.
+          slots.forEach((s) => (s.checked = false));
           row.querySelector(".slots").hidden = !e.target.checked;
-        } else if (![...slots].some((s) => s.checked)) {
-          // Unticking the last hour turns the date off.
-          row.querySelector(".day-toggle").checked = false;
-          row.querySelector(".slots").hidden = true;
         }
         row.classList.toggle("on", row.querySelector(".day-toggle").checked);
         summarise(row);
@@ -140,7 +137,10 @@
       const availabilityHours = Object.fromEntries(
         availability.map((d) => [
           d,
-          [...grid.querySelectorAll(`.vol-date[data-date="${d}"] .slots input:checked`)].map((i) => i.value),
+          (() => {
+            const picked = [...grid.querySelectorAll(`.vol-date[data-date="${d}"] .slots input:checked`)].map((i) => i.value);
+            return picked.length ? picked : [...BCH.hourSlots]; // no hours picked = the whole night
+          })(),
         ])
       );
       let ok = true;
