@@ -126,6 +126,7 @@
         ["Dancers / artists", a.name],
         ["Instagram / social", a.social ? socialLink(a.social) : (a.nickname || "")],
         ["WhatsApp", whatsapp(a.whatsapp)],
+        ["Remuneration", a.fee ? `${a.fee} € (VAT incl.) · ${a.pair ? "pair" : "single artist"}` : ""],
         ["Favourite date", longDate(a.favourite)],
         ["Possible", (a.possible || []).map(longDate).join(" · ") || "none"],
         ["Not possible", (a.notPossible || []).map(longDate).join(" · ") || "none"],

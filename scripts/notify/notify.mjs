@@ -62,6 +62,7 @@ const FORMS = {
       `${d.name} · ${d.social}`,
       `Favourite: ${day(d.favourite)}`,
       `Possible: ${d.possible.length ? d.possible.map(day).join(", ") : "none"}`,
+      d.fee ? `Price: ${d.fee} € (VAT incl.) · ${d.pair ? "pair" : "single artist"}` : "",
       `WhatsApp: ${d.whatsapp}`,
       d.description ? `“${d.description}”` : "",
     ].filter(Boolean).join("\n"),

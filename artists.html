@@ -6,7 +6,7 @@
   <title>Artist Pre-Party Workshops – Bachata Club Helsinki</title>
   <meta name="description" content="Dance artists: apply to teach a pre-party workshop at Bachata Club Helsinki, Season 2.">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
-  <link rel="stylesheet" href="assets/css/site.css?v=29">
+  <link rel="stylesheet" href="assets/css/site.css?v=30">
 </head>
 <body>
   <header class="site-header">
@@ -33,13 +33,6 @@
       </div>
     </div>
 
-    <fieldset class="card remuneration">
-      <legend>Remuneration</legend>
-      <p class="sub">The remuneration for a 1-hour workshop ranges from <strong>50 € to 150 €</strong>, based on popularity and
-        experience. Each case is evaluated individually, and higher rates are available for international artists if
-        circumstances match.</p>
-    </fieldset>
-
     <div id="preview-banner" class="banner" hidden></div>
 
     <form id="artist-form" novalidate>
@@ -61,6 +54,25 @@
           <span class="hint">Include the country code. We'll contact you here.</span>
           <span class="error-msg">Please enter a valid WhatsApp number.</span>
         </div>
+        <div class="field" data-field="fee">
+          <label for="fee">Remuneration</label>
+          <div class="toggle">
+            <input type="radio" name="pair" id="pair-single" value="single" checked>
+            <label for="pair-single">Single artist</label>
+            <input type="radio" name="pair" id="pair-pair" value="pair">
+            <label for="pair-pair">Pair</label>
+          </div>
+          <select id="fee" name="fee">
+            <option value="" selected disabled>Price for a 1-hour workshop</option>
+            <option value="50">50 €</option>
+            <option value="75">75 €</option>
+            <option value="100">100 €</option>
+            <option value="150">150 €</option>
+            <option value="200">200 €</option>
+          </select>
+          <span class="hint">Price with VAT included.</span>
+          <span class="error-msg">Please choose your price.</span>
+        </div>
         <div class="field" data-field="description">
           <label for="description">Short description <span class="hint">(optional)</span></label>
           <textarea id="description" name="description" maxlength="600" placeholder="e.g. &quot;The theme of our workshop will be central waves and connectivity.&quot;"></textarea>
@@ -69,7 +81,7 @@
 
       <fieldset class="card" data-field="dates">
         <legend>Your availability</legend>
-        <p class="sub">Answer <strong>every</strong> club night. Pick <strong>one Favourite</strong>, and mark the others as Possible or Not possible. Greyed-out Fridays have no club night.</p>
+        <p class="sub">When are you available?</p>
         <div class="avail" id="avail"></div>
         <p class="progress" id="progress"></p>
         <span class="error-msg" id="dates-error"></span>
@@ -99,7 +111,7 @@
 
   <footer class="site-footer">&copy; 2026 Bachata Club Helsinki</footer>
 
-  <script src="assets/js/config.js?v=29"></script>
-  <script src="assets/js/artists.js?v=29"></script>
+  <script src="assets/js/config.js?v=30"></script>
+  <script src="assets/js/artists.js?v=30"></script>
 </body>
 </html>

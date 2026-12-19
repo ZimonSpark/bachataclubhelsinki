@@ -152,7 +152,7 @@ fieldset.card { min-width: 0; }
 .field { display: grid; gap: 0.35rem; margin-top: 0.9rem; }
 .field:first-of-type { margin-top: 0.5rem; }
 .field label { font-size: 0.92rem; font-weight: 600; }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   width: 100%;
   font: inherit;
   color: var(--text);
@@ -163,7 +163,16 @@ fieldset.card { min-width: 0; }
 }
 .field textarea { min-height: 5.5rem; resize: vertical; }
 .field input::placeholder, .field textarea::placeholder { color: rgba(207, 169, 171, 0.45); }
-.field input:focus, .field textarea:focus {
+.field select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.4rem;
+  background: rgba(11, 3, 4, 0.6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ff2a3a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+}
+.field select option { background: #1a0709; color: var(--text); }
+.field .toggle { margin-top: 0.1rem; }
+.field .toggle label { font-size: 1rem; }
+.field input:focus, .field textarea:focus, .field select:focus {
   outline: none;
   border-color: var(--neon);
   box-shadow: var(--glow-box);
@@ -171,7 +180,7 @@ fieldset.card { min-width: 0; }
 .hint { font-size: 0.85rem; color: var(--muted); }
 .error-msg { font-size: 0.85rem; color: var(--danger); display: none; }
 .invalid .error-msg { display: block; }
-.invalid input, .invalid textarea { border-color: var(--danger); }
+.invalid input, .invalid textarea, .invalid select { border-color: var(--danger); }
 fieldset.invalid { border-color: var(--danger); }
 
 /* ---------- Two-way toggle ---------- */
@@ -457,5 +466,3 @@ fieldset.invalid { border-color: var(--danger); }
 }
 
 /* Remuneration box on the artist page (sits between the countdown and the form) */
-.card.remuneration { margin: 1.6rem 0 1.4rem; }
-.card.remuneration .sub { margin: 0; }

@@ -10,8 +10,8 @@
 
   const CHOICES = [
     { value: "favourite", label: "★ Favourite" },
-    { value: "possible", label: "Possible" },
-    { value: "not_possible", label: "Not possible" },
+    { value: "possible", label: "Yes" },
+    { value: "not_possible", label: "No" },
   ];
 
   // ---------------- Countdown ----------------
@@ -145,6 +145,7 @@
     ok &= BCH.setInvalid(field("name"), !val("name"));
     ok &= BCH.setInvalid(field("social"), !val("social"));
     ok &= BCH.setInvalid(field("whatsapp"), !BCH.validPhone(val("whatsapp")));
+    ok &= BCH.setInvalid(field("fee"), !form.fee.value);
     ok &= validateDates();
     ok &= BCH.setInvalid(field("consent"), !form.consent.checked);
     return Boolean(ok);
@@ -167,6 +168,8 @@
       social: val("social"),
       whatsapp: val("whatsapp"),
       description: val("description"),
+      fee: Number(form.fee.value),
+      pair: form.pair.value === "pair",
       favourite: a.find((x) => x.choice === "favourite").date,
       possible: a.filter((x) => x.choice === "possible").map((x) => x.date),
       notPossible: a.filter((x) => x.choice === "not_possible").map((x) => x.date),
