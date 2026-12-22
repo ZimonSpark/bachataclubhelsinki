@@ -55,14 +55,14 @@
           <span class="error-msg">Please enter a valid WhatsApp number.</span>
         </div>
         <div class="field" data-field="fee">
-          <label for="fee">Compensation</label>
+          <label for="fee">Artist type</label>
           <div class="toggle">
             <input type="radio" name="pair" id="pair-pair" value="pair" checked>
             <label for="pair-pair">Pair</label>
             <input type="radio" name="pair" id="pair-single" value="single">
-            <label for="pair-single">Solo artist</label>
+            <label for="pair-single">Solo</label>
           </div>
-          <select id="fee" name="fee">
+          <select id="fee" name="fee" aria-label="Price for a 1-hour workshop">
             <option value="" selected disabled>Price for a 1-hour workshop</option>
             <option value="50">50 €</option>
             <option value="75">75 €</option>
