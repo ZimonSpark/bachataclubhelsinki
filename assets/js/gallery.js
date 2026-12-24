@@ -34,11 +34,14 @@
     return files;
   }
 
-  // Club night folders are named "YYYY-MM-DD Title".
+  // Club night folders are named "YYYY-MM-DD Title" or "YYYY.MM.DD".
   function parseNight(folder) {
-    const m = folder.name.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
-    return m && { id: folder.id, date: m[1], title: m[2] || "Club night" };
+    const m = folder.name.match(/^(\d{4})[-.](\d{2})[-.](\d{2})\s*(.*)$/);
+    return m && { id: folder.id, date: `${m[1]}-${m[2]}-${m[3]}`, title: m[4] || "Club night" };
   }
+
+  const listNights = async (season) =>
+    (await list(`'${season.folderId}' in parents and mimeType = '${FOLDER}'`)).map(parseNight).filter(Boolean);
 
   const countText = (photos, videos) =>
     [photos && `${photos} photo${photos > 1 ? "s" : ""}`, videos && `${videos} video${videos > 1 ? "s" : ""}`]
@@ -47,15 +50,24 @@
   // ---------------- All club nights ----------------
   async function showNights() {
     status.textContent = "Loading…";
-    const nights = (await list(`'${BCH.driveFolderId}' in parents and mimeType = '${FOLDER}'`))
-      .map(parseNight).filter(Boolean);
-    if (!nights.length) return (status.textContent = "Photos will appear here after each club night.");
+    const seasons = await Promise.all(BCH.gallerySeasons.map(loadSeason));
+    $("nights").append(...seasons);
+    status.textContent = "";
+  }
+
+  // One season: a heading and a card for each club night that has photos or videos.
+  async function loadSeason(season) {
+    const nights = await listNights(season);
 
     // One request per night folder, in parallel (public access can't combine
     // several folders in one query).
     const files = (await Promise.all(nights.map((n) => list(`'${n.id}' in parents`)))).flat().filter(isMedia);
 
-    const grid = $("nights");
+    const section = document.createElement("section");
+    section.className = "season";
+    section.innerHTML = `<h2></h2><div class="nights-grid"></div>`;
+    section.querySelector("h2").textContent = season.name;
+    const grid = section.querySelector(".nights-grid");
     nights
       .map((n) => {
         const mine = files.filter((f) => f.parents.includes(n.id));
@@ -76,7 +88,13 @@
         grid.append(a);
       });
 
-    status.textContent = grid.children.length ? "" : "Photos will appear here after each club night.";
+    if (!grid.children.length) {
+      const empty = document.createElement("p");
+      empty.className = "season-empty";
+      empty.textContent = "Photos will appear here after each club night.";
+      grid.replaceWith(empty);
+    }
+    return section;
   }
 
   // ---------------- One club night ----------------
@@ -88,9 +106,7 @@
     $("night-view").hidden = false;
     status.textContent = "Loading…";
 
-    const [folder] = (await list(`'${BCH.driveFolderId}' in parents and mimeType = '${FOLDER}'`))
-      .filter((f) => f.id === id);
-    const night = folder && parseNight(folder);
+    const night = (await Promise.all(BCH.gallerySeasons.map(listNights))).flat().find((n) => n.id === id);
     if (!night) return (status.textContent = "This club night wasn't found.");
 
     // Photos first (cover first of all), then videos.

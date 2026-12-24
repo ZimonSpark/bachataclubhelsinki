@@ -25,10 +25,14 @@ window.BCH = {
   // at the end of 31 Dec 2026 (= 1 Jan 2027 00:00, UTC+2).
   artistDeadline: "2027-01-01T00:00:00+02:00",
 
-  // Gallery: reads ONLY this Google Drive folder ("Season 2"), which must be
-  // shared as "Anyone with the link". One subfolder per club night, named
-  // "YYYY-MM-DD Title". A file whose name starts with "cover" is the card photo.
-  driveFolderId: "1WtIHuNtFRud5p9NlaELxpMIU59cGUgPM",
+  // Gallery: reads ONLY these Google Drive folders, newest season first. Each
+  // must be shared as "Anyone with the link". One subfolder per club night, named
+  // "YYYY-MM-DD Title" or "YYYY.MM.DD" (the title is optional). A file whose name
+  // starts with "cover" is the card photo.
+  gallerySeasons: [
+    { name: "Season 2", folderId: "1WtIHuNtFRud5p9NlaELxpMIU59cGUgPM" },
+    { name: "Season 1", folderId: "1ruWvaVJpIs5u2XE-_qrvavlAv-Ez7ywx" },
+  ],
   // Google API key restricted to bachataclubhelsinki.org + the Drive API.
   driveApiKey: "AIzaSyD9sOkI2mmaV1pq0I-rnu8qyz14KFgtR3Q",
 

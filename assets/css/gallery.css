@@ -3,9 +3,14 @@
 .gallery-status { margin-top: 2rem; color: var(--muted); text-align: center; }
 .gallery-status:empty { display: none; }
 
+/* ---------- Seasons ---------- */
+.season { margin-top: 2.5rem; }
+.season h2 { margin: 0; }
+.season-empty { margin: 0.6rem 0 0; color: var(--muted); }
+
 /* ---------- Club night cards ---------- */
 .nights-grid {
-  margin-top: 2rem;
+  margin-top: 1.1rem;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 1.1rem;
