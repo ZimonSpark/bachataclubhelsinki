@@ -6,6 +6,9 @@
 
   const thumb = (id, w = 500) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
   const fullImage = (id) => `https://lh3.googleusercontent.com/d/${id}=w2000`;
+  // The original upload, at full resolution.
+  const originalVideo = (id) => `${API}/${id}?alt=media&key=${BCH.driveApiKey}`;
+  // Drive's own player picks a lower quality; only used if the original can't play.
   const videoPlayer = (id) => `https://drive.google.com/file/d/${id}/preview`;
   const download = (id) => `https://drive.google.com/uc?export=download&id=${id}`;
   const isVideo = (f) => f.mimeType.startsWith("video/");
@@ -137,15 +140,38 @@
   const stage = $("viewer-stage");
   let lastFocus;
 
+  // Stop any video (and its download) before removing it.
+  function clearStage() {
+    const video = stage.querySelector("video");
+    if (video) {
+      video.onerror = null;
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    stage.innerHTML = "";
+  }
+
+  function showDrivePlayer(f) {
+    const frame = document.createElement("iframe");
+    frame.src = videoPlayer(f.id);
+    frame.allow = "autoplay; fullscreen";
+    frame.allowFullscreen = true;
+    stage.append(frame);
+  }
+
   function render() {
     const f = items[current];
-    stage.innerHTML = "";
+    clearStage();
     if (isVideo(f)) {
-      const frame = document.createElement("iframe");
-      frame.src = videoPlayer(f.id);
-      frame.allow = "autoplay; fullscreen";
-      frame.allowFullscreen = true;
-      stage.append(frame);
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.poster = thumb(f.id, 1000);
+      video.onerror = () => { clearStage(); showDrivePlayer(f); };
+      video.src = originalVideo(f.id);
+      stage.append(video);
     } else {
       const img = document.createElement("img");
       img.alt = `Photo ${current + 1}`;
@@ -169,7 +195,7 @@
   }
   function closeViewer() {
     viewer.hidden = true;
-    stage.innerHTML = "";
+    clearStage();
     document.body.style.overflow = "";
     lastFocus?.focus();
   }
@@ -181,12 +207,16 @@
   document.addEventListener("keydown", (e) => {
     if (viewer.hidden) return;
     if (e.key === "Escape") closeViewer();
+    if (e.target.tagName === "VIDEO") return;   // arrows seek inside the video
     if (e.key === "ArrowLeft") step(-1);
     if (e.key === "ArrowRight") step(1);
   });
   // Swipe on phones.
   let touchX = null;
-  stage.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener("touchstart", (e) => {
+    // Dragging on a video moves its timeline, so it isn't a swipe.
+    touchX = e.target.tagName === "VIDEO" ? null : e.touches[0].clientX;
+  }, { passive: true });
   stage.addEventListener("touchend", (e) => {
     if (touchX === null) return;
     const dx = e.changedTouches[0].clientX - touchX;
