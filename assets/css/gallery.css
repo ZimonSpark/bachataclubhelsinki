@@ -105,7 +105,6 @@
   min-height: 0;
 }
 .viewer-stage img { max-width: 100%; max-height: calc(100vh - 5rem); object-fit: contain; }
-.viewer-stage video { max-width: 100%; max-height: calc(100vh - 5rem); background: #000; }
 .viewer-stage iframe { width: min(100%, 1100px); aspect-ratio: 16 / 9; max-height: calc(100vh - 5rem); border: 0; }
 .viewer-nav {
   position: fixed;
@@ -125,8 +124,5 @@
 .viewer-nav.next { right: 0.5rem; }
 @media (max-width: 600px) {
   .viewer-stage { padding: 0 0 1rem; }
-  /* Keep the video controls clear of the arrows at the bottom. */
-  .viewer-stage:has(video) { padding-bottom: 5rem; }
-  .viewer-stage video { max-height: calc(100vh - 9rem); max-height: calc(100dvh - 9rem); }
   .viewer-nav { top: auto; bottom: 1rem; transform: none; }
 }

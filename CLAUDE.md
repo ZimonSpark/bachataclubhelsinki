@@ -8,8 +8,7 @@ Static site on GitHub Pages (repo ZimonSpark/bachataclubhelsinki, domain bachata
   `../BachataFactoryHelsinki/firestore.rules` (one rules file for both sites).
 - **Gallery** reads only the public season folders in `BCH.gallerySeasons` (config.js): one subfolder per club night named
   `YYYY-MM-DD Title` or `YYYY.MM.DD` (title optional),
-  a file named `cover…` is the card photo. Videos play the original upload
-  (Drive API `alt=media`, ~20 Mbps); Drive's own lower-quality player is only the fallback.
+  a file named `cover…` is the card photo.
 - After changing CSS/JS, bump the `?v=N` tag on the asset links in every HTML page so visitors get the new files.
 - **Volunteers:** apply/log in with Google; `clubVolunteers/{uid}` (status pending → approved by admin). Approved volunteers book 1-hour shifts
   (`BCH.shiftRoles` in config.js, mirrored by `shiftTemplate()` in the rules): `clubShifts/{date_role_HH}` + `clubShiftLocks/{date_uid}`
