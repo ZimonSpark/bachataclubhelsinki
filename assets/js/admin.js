@@ -608,7 +608,7 @@
   }
 
   // clubPublic/workshops = { taken: [dates] }: the nights that have an artist, without names.
-  // The artist form shows them as "Workshop taken". Brought in line on every admin load,
+  // The artist form shows them as "Workshop assigned". Brought in line on every admin load,
   // so also right after scheduling, unscheduling or deleting an artist.
   async function syncTakenWorkshops(artists) {
     const { db, fs } = await firebase();
@@ -661,7 +661,7 @@
     $("data-view").hidden = false;
     takenSync.catch((err) => {
       console.error("taken workshops sync", err);
-      status.textContent = "Couldn't update the taken nights on the artist form. Press Refresh to try again.";
+      status.textContent = "Couldn't update the assigned nights on the artist form. Press Refresh to try again.";
     });
     // Opened from a notification (admin.html#artists / #birthdays): jump to that section.
     const target = location.hash && document.querySelector(location.hash + ".group");

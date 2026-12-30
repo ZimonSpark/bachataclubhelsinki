@@ -106,7 +106,7 @@
     if (field("dates").classList.contains("invalid")) validateDates();
   });
 
-  // Nights already given to an artist: "Workshop taken" replaces the choices.
+  // Nights already given to an artist: "Workshop assigned" replaces the choices.
   function markTaken(dates) {
     dates.forEach((date) => {
       const row = avail.querySelector(`.fri-row.party[data-date="${date}"]`);
@@ -116,7 +116,7 @@
       row.className = "fri-row party taken";
       const tag = document.createElement("span");
       tag.className = "taken-tag";
-      tag.textContent = "Workshop taken";
+      tag.textContent = "Workshop assigned";
       row.querySelector(".seg").replaceWith(tag);
     });
     updateProgress();
@@ -128,7 +128,7 @@
   function updateProgress() {
     const a = answers();
     if (!a.length) {
-      progress.textContent = "All workshops are taken.";
+      progress.textContent = "All workshops are assigned.";
       return;
     }
     const done = a.filter((x) => x.choice).length;
@@ -158,7 +158,7 @@
       r.classList.toggle("missing", !choices[r.dataset.date]);
     });
     let msg = "";
-    if (!a.length) msg = "All workshops are taken.";
+    if (!a.length) msg = "All workshops are assigned.";
     else if (missing.length) msg = `Please answer all club nights. ${missing.length} still empty.`;
     else if (favs !== 1) msg = "Please choose one Favourite date.";
     datesError.textContent = msg;
