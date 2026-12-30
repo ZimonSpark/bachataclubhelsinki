@@ -9,17 +9,20 @@ window.BCH = {
   // Season 2 club nights (all Fridays, YYYY-MM-DD).
   // "n" = club night number, optional "note" shows under the date.
   clubNights: [
-    { date: "2027-01-15", n: 1, note: "Opening party" },
-    { date: "2027-01-22", n: 2 },
-    { date: "2027-01-29", n: 3 },
-    { date: "2027-02-19", n: 4, note: "Winter holiday eve" },
-    { date: "2027-03-05", n: 5 },
-    { date: "2027-03-12", n: 6 },
-    { date: "2027-03-19", n: 7 },
-    { date: "2027-04-09", n: 8 },
-    { date: "2027-04-16", n: 9 },
-    { date: "2027-04-23", n: 10, note: "Closing party" },
+    { date: "2027-02-19", n: 1, note: "Opening party" },
+    { date: "2027-03-05", n: 2 },
+    { date: "2027-03-12", n: 3 },
+    { date: "2027-03-19", n: 4 },
+    { date: "2027-04-09", n: 5 },
+    { date: "2027-04-16", n: 6 },
+    { date: "2027-04-23", n: 7 },
+    { date: "2027-05-14", n: 8 },
+    { date: "2027-05-21", n: 9 },
+    { date: "2027-05-28", n: 10, note: "Closing party" },
   ],
+  // Nights dropped from the calendar after volunteers could book them. Shifts still
+  // stored for these dates don't count as booked or volunteered hours.
+  cancelledNights: ["2027-01-15", "2027-01-22", "2027-01-29"],
 
   // Artist workshop applications close at midnight Helsinki time
   // at the end of 31 Dec 2026 (= 1 Jan 2027 00:00, UTC+2).
@@ -80,7 +83,7 @@ BCH.perkPeople = (team, shifts, now = Date.now()) => {
   for (const [uid, name] of Object.entries(team)) people[uid] = { uid, name, done: 0, booked: 0 };
   for (const s of shifts) {
     const p = people[s.uid];
-    if (!p) continue;
+    if (!p || BCH.cancelledNights.includes(s.date)) continue;
     if (BCH.shiftEnd(s.date, s.start) <= now) p.done++; else p.booked++;
   }
   return Object.values(people).sort((a, b) => b.done - a.done || b.booked - a.booked || a.name.localeCompare(b.name));

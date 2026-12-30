@@ -116,9 +116,10 @@
     docs.forEach((a) => {
       const chips = el("div", "dates");
       BCH.clubNights.forEach((n) => {
-        const kind = a.favourite === n.date ? "favourite" : a.possible?.includes(n.date) ? "possible" : "not_possible";
+        const kind = a.favourite === n.date ? "favourite" : a.possible?.includes(n.date) ? "possible"
+          : a.notPossible?.includes(n.date) ? "not_possible" : "unasked"; // unasked: night added after they applied
         const label = BCH.formatDate(n.date, { day: "numeric", month: "short" });
-        chips.append(el("span", `chip ${kind}`, (kind === "favourite" ? "★ " : "") + label));
+        chips.append(el("span", `chip ${kind}`, (kind === "favourite" ? "★ " : "") + label + (kind === "unasked" ? " ?" : "")));
       });
       const sub = a.scheduledDate ? `Scheduled ${BCH.formatDate(a.scheduledDate)}` : `★ ${BCH.formatDate(a.favourite)}`;
       list.append(appCard(a.name, sub, `sent ${stamp(a.createdAt)}`, [
@@ -176,14 +177,14 @@
     return b;
   }
 
-  // One line per chosen date, with its hours: "Fri, 15 Jan 2027 · all night (17:00–02:00)"
+  // One line per chosen date, with its hours: "Fri, 19 Feb 2027 · all night (17:00–02:00)"
   const hoursText = (h) => (!h || h.length === BCH.hourSlots.length ? "all night" : BCH.formatHours(h));
   function bookedList(list) {
     if (!list.length) return "none yet";
     const box = el("div", "help-dates");
     list.sort(shiftOrder).forEach((s) => {
       const line = el("div", null, longDate(s.date) + " · ");
-      line.append(el("span", "hours", shiftText(s)));
+      line.append(el("span", "hours", shiftText(s) + (BCH.cancelledNights.includes(s.date) ? " (night cancelled)" : "")));
       box.append(line);
     });
     return box;

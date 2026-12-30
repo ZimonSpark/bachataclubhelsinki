@@ -133,7 +133,7 @@
     const canCancel = (date) => Date.now() < BCH.shiftCancelDeadline(date);
 
     function render() {
-      const mine = Object.entries(shifts).filter(([, s]) => s.uid === user.uid);
+      const mine = Object.entries(shifts).filter(([, s]) => s.uid === user.uid && !BCH.cancelledNights.includes(s.date));
       const myNight = Object.fromEntries(mine.map(([id, s]) => [s.date, id]));
       board.replaceChildren();
       const start = new Date(first.getFullYear(), first.getMonth(), 1);
