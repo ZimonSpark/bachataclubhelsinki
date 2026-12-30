@@ -42,6 +42,7 @@
   // ---------------- Availability: Fridays by month ----------------
   // Every Friday of the season, grouped under its month. Club nights get the
   // Favourite / Possible / Not possible choice; Fridays without a party are greyed out.
+  const taken = new Set(); // dates whose workshop already has an artist: no answer needed
   const choices = {}; // date -> "favourite" | "possible" | "not_possible"
   const nightByDate = Object.fromEntries(nights.map((n) => [n.date, n]));
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -105,10 +106,31 @@
     if (field("dates").classList.contains("invalid")) validateDates();
   });
 
-  const answers = () => nights.map((n) => ({ date: n.date, choice: choices[n.date] || null }));
+  // Nights already given to an artist: "Workshop taken" replaces the choices.
+  function markTaken(dates) {
+    dates.forEach((date) => {
+      const row = avail.querySelector(`.fri-row.party[data-date="${date}"]`);
+      if (!row || taken.has(date)) return;
+      taken.add(date);
+      delete choices[date];
+      row.className = "fri-row party taken";
+      const tag = document.createElement("span");
+      tag.className = "taken-tag";
+      tag.textContent = "Workshop taken";
+      row.querySelector(".seg").replaceWith(tag);
+    });
+    updateProgress();
+    if (field("dates").classList.contains("invalid")) validateDates();
+  }
+
+  const answers = () => nights.filter((n) => !taken.has(n.date)).map((n) => ({ date: n.date, choice: choices[n.date] || null }));
 
   function updateProgress() {
     const a = answers();
+    if (!a.length) {
+      progress.textContent = "All workshops are taken.";
+      return;
+    }
     const done = a.filter((x) => x.choice).length;
     const fav = a.some((x) => x.choice === "favourite");
     progress.innerHTML =
@@ -116,6 +138,8 @@
       (fav ? "favourite chosen" : "no favourite chosen yet");
   }
   updateProgress();
+  // If this can't load, every night simply stays open for answers.
+  BCH.takenWorkshops().then(markTaken).catch((err) => console.error("taken workshops", err));
 
   form.addEventListener("input", (e) => {
     const wrap = e.target.closest("[data-field]");
@@ -130,11 +154,12 @@
     const a = answers();
     const missing = a.filter((x) => !x.choice);
     const favs = a.filter((x) => x.choice === "favourite").length;
-    avail.querySelectorAll(".fri-row.party").forEach((r) => {
+    avail.querySelectorAll(".fri-row.party:not(.taken)").forEach((r) => {
       r.classList.toggle("missing", !choices[r.dataset.date]);
     });
     let msg = "";
-    if (missing.length) msg = `Please answer all club nights. ${missing.length} still empty.`;
+    if (!a.length) msg = "All workshops are taken.";
+    else if (missing.length) msg = `Please answer all club nights. ${missing.length} still empty.`;
     else if (favs !== 1) msg = "Please choose one Favourite date.";
     datesError.textContent = msg;
     return BCH.setInvalid(field("dates"), Boolean(msg));

@@ -275,6 +275,18 @@ fieldset.invalid { border-color: var(--danger); }
 .fri-row.possible { border-color: rgba(76, 195, 138, 0.6); }
 .fri-row.not_possible { border-color: rgba(138, 122, 128, 0.5); }
 .fri-row.missing { border-color: var(--danger); border-width: 2px; }
+.fri-row.taken { border-color: rgba(138, 122, 128, 0.4); background: rgba(138, 122, 128, 0.08); }
+.fri-row.taken .dnum { color: var(--muted); text-shadow: none; }
+.fri-row.taken .dname, .fri-row.taken .fri-info { color: var(--muted); }
+.taken-tag {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(138, 122, 128, 0.5);
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+  text-align: center;
+}
 .fri-row.no-party {
   border: 1px dashed rgba(138, 122, 128, 0.4);
   background: rgba(138, 122, 128, 0.08);
@@ -287,7 +299,7 @@ fieldset.invalid { border-color: var(--danger); }
 
 @media (max-width: 520px) {
   .fri-row.party { grid-template-columns: 3.2rem 1fr; }
-  .fri-row.party .seg { grid-column: 1 / -1; }
+  .fri-row.party .seg, .fri-row.party .taken-tag { grid-column: 1 / -1; }
 }
 
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }

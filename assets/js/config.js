@@ -195,6 +195,15 @@ function getDb() {
   return dbPromise;
 }
 
+// Dates whose workshop already has an artist (dates only, no names). Written by the admin
+// page whenever it loads or a workshop is scheduled; read by the artist form.
+BCH.takenWorkshops = async () => {
+  if (!BCH.firebase) return [];
+  const { fs, db } = await getDb();
+  const snap = await fs.getDoc(fs.doc(db, "clubPublic", "workshops"));
+  return snap.exists() ? snap.data().taken || [] : [];
+};
+
 // Sends an application. type: "birthday" | "artist".
 BCH.submit = async (type, data) => {
   if (!BCH.firebase) {

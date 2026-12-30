@@ -117,7 +117,7 @@
       const chips = el("div", "dates");
       BCH.clubNights.forEach((n) => {
         const kind = a.favourite === n.date ? "favourite" : a.possible?.includes(n.date) ? "possible"
-          : a.notPossible?.includes(n.date) ? "not_possible" : "unasked"; // unasked: night added after they applied
+          : a.notPossible?.includes(n.date) ? "not_possible" : "unasked"; // unasked: night added after they applied, or workshop already taken then
         const label = BCH.formatDate(n.date, { day: "numeric", month: "short" });
         chips.append(el("span", `chip ${kind}`, (kind === "favourite" ? "★ " : "") + label + (kind === "unasked" ? " ?" : "")));
       });
@@ -607,6 +607,18 @@
     await Promise.all(writes);
   }
 
+  // clubPublic/workshops = { taken: [dates] }: the nights that have an artist, without names.
+  // The artist form shows them as "Workshop taken". Brought in line on every admin load,
+  // so also right after scheduling, unscheduling or deleting an artist.
+  async function syncTakenWorkshops(artists) {
+    const { db, fs } = await firebase();
+    const ref = fs.doc(db, "clubPublic", "workshops");
+    const want = [...new Set(artists.map((a) => a.scheduledDate).filter(Boolean))].sort();
+    const snap = await fs.getDoc(ref);
+    const have = snap.exists() ? snap.data().taken || [] : [];
+    if (want.join() !== have.join()) await fs.setDoc(ref, { taken: want });
+  }
+
   // ---------- perks (admin-perks.html): the volunteers' Perks chart, full names ----------
   function renderAdminPerks(volunteers, shifts) {
     const team = Object.fromEntries(volunteers.filter((v) => v.status === "approved").map((v) => [v._ref.id, v.name]));
@@ -635,6 +647,7 @@
       fs.getDocs(fs.collection(db, "clubShiftConfig")).then((snap) => Object.fromEntries(snap.docs.map((d) => [d.id, d.data().open || []]))),
     ]);
     syncTeam(volunteers).catch((err) => console.error("team sync", err));
+    const takenSync = syncTakenWorkshops(artists);
     if ($("artist-list")) {
       renderArtists(artists);
       renderBirthdays(birthdays);
@@ -646,6 +659,10 @@
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     status.textContent = "";
     $("data-view").hidden = false;
+    takenSync.catch((err) => {
+      console.error("taken workshops sync", err);
+      status.textContent = "Couldn't update the taken nights on the artist form. Press Refresh to try again.";
+    });
     // Opened from a notification (admin.html#artists / #birthdays): jump to that section.
     const target = location.hash && document.querySelector(location.hash + ".group");
     if (target && !load.scrolled) {
