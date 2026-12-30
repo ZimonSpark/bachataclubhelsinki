@@ -17,7 +17,7 @@
   // ---------------- Countdown ----------------
   const deadline = new Date(BCH.artistDeadline);
   document.getElementById("deadline-text").textContent =
-    "31 December 2026 at midnight (Helsinki time)";
+    "14 January 2027 at midnight (Helsinki time)";
   const pad = (n) => String(n).padStart(2, "0");
   let timer;
   function tick() {

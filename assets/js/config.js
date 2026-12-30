@@ -25,8 +25,8 @@ window.BCH = {
   cancelledNights: ["2027-01-15", "2027-01-22", "2027-01-29"],
 
   // Artist workshop applications close at midnight Helsinki time
-  // at the end of 31 Dec 2026 (= 1 Jan 2027 00:00, UTC+2).
-  artistDeadline: "2027-01-01T00:00:00+02:00",
+  // at the end of 14 Jan 2027 (= 15 Jan 2027 00:00, UTC+2).
+  artistDeadline: "2027-01-15T00:00:00+02:00",
 
   // Gallery: reads ONLY these Google Drive folders, newest season first. Each
   // must be shared as "Anyone with the link". One subfolder per club night, named
